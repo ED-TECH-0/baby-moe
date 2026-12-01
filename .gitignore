@@ -1,0 +1,30 @@
+# Build artifacts
+target/
+*.rlib
+*.so
+*.d
+
+# Python wheel
+target/wheels/
+
+# Checkpoints (large files)
+checkpoints*/
+checkpoints_*/
+!checkpoints*/.gitkeep
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+training.log
+
+# Environment
+env.sh.local

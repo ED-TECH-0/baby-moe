@@ -1,0 +1,19 @@
+[build-system]
+requires = ["maturin>=1.7,<2"]
+build-backend = "maturin"
+
+[project]
+name = "baby-looped-moe"
+version = "0.1.0"
+description = "Baby Looped-MoE: Rust/candle decoder with shared looped blocks and top-2 MoE"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+classifiers = [
+  "Programming Language :: Rust",
+  "Programming Language :: Python :: Implementation :: CPython",
+]
+
+[tool.maturin]
+features = ["python"]
+module-name = "baby_looped_moe"
+bindings = "pyo3"
