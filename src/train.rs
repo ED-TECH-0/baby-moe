@@ -1679,7 +1679,11 @@ pub fn run_align(args: &TrainArgs, dev: &Device) -> Result<()> {
             for _ in 0..n_prompts {
                 let prompt_idx = rng.gen_range(train_prompts.len());
                 let prompt = &train_prompts[prompt_idx];
-                let prompt_text = &prompt.text;
+                let mut prompt_text = prompt.text.clone();
+                // Truncate prompt to leave room for generation (max_new_tokens + EOS)
+                if prompt_text.len() > cfg.ctx.saturating_sub(64) {
+                    prompt_text.truncate(cfg.ctx.saturating_sub(64));
+                }
 
                 // Generate N candidates.
                 let mut candidates: Vec<(String, f64, verify::Verdict)> = Vec::new();
@@ -1692,14 +1696,14 @@ pub fn run_align(args: &TrainArgs, dev: &Device) -> Result<()> {
                     };
                     if let Ok(g) = crate::infer::generate_text(
                         &model,
-                        prompt_text,
+                        &prompt_text,
                         &opts,
                         dev,
                         &mut rng,
                     ) {
                         let reply = g.text.trim().to_string();
                         let full_text = format!("{}\n{}", prompt_text, reply);
-                        let verdict = verify::verify(prompt_text, &reply);
+                        let verdict = verify::verify(&prompt_text, &reply);
                         let tok = crate::tokenizer::ByteTokenizer::new();
                         let s = Sample::encode(&full_text, &tok, true);
                         let toks = s.tokens;
