@@ -68,6 +68,9 @@ It trains on a 3-stage curriculum (chat → logic → arithmetic) with data fetc
 | `ctx` | 512 | Context length |
 | `act_halting` | true | Adaptive computation time |
 | `act_epsilon` | 0.01 | ACT halting threshold |
+| `lateral_bonding` | true | Enable neuron-to-neuron bonding |
+| `bonding_strength` | 0.5 | Bonding strength (0–1) |
+| `cross_loop_memory` | true | Enable dense cross-loop connections |
 | `aux_coef` | 0.01 | Load-balancing loss weight |
 | **Stored params** | **~22.3M** | Actual parameters |
 | **Effective params** | **~88.9M** | If loops unrolled |
@@ -94,6 +97,37 @@ MoE layer includes `n_shared_experts` that are always active (like a dense FFN c
 ### ACT Halting
 
 Adaptive Computation Time allows the model to halt loops early per token when the hidden state has converged, saving compute on easy inputs.
+
+### Neuron Bonding (Lateral Exchange)
+
+Each block includes an optional `LateralBonding` layer that lets neurons directly exchange information with each other:
+
+```
+out = x + strength · (W_bond @ x) · sigmoid(gate(x))
+```
+
+- `W_bond` is a learnable `[d_model, d_model]` matrix (neuron-to-neuron mixing)
+- `gate(x)` produces a per-neuron gate in (0, 1)
+- `strength` controls how much bonding to apply (config: `bonding_strength`, default 0.5)
+- This creates fast lateral information exchange across the feature dimension, beyond what attention and FFN alone provide
+
+### Cross-Loop Dense Memory
+
+Each recurrent loop iteration can read from **all** previous loop outputs (not just the immediately preceding one):
+
+```
+h_in_t = h_t + loop_index_embed[t] + mean(previous_loop_outputs)
+```
+
+This is DenseNet-style dense connectivity applied across loop iterations. Every loop connects to every previous loop, so information flows through multiple paths simultaneously. Controlled by `cross_loop_memory` config (default true).
+
+### Config Summary (new fields)
+
+| Field | Default | Purpose |
+|-------|---------|---------|
+| `lateral_bonding` | true | Enable neuron-to-neuron bonding layer |
+| `bonding_strength` | 0.5 | Strength of bonding (0 = none, 1 = full) |
+| `cross_loop_memory` | true | Enable dense cross-loop connections |
 
 ---
 
