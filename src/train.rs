@@ -843,6 +843,22 @@ pub fn run_pretrain(
     let phase_t = cfg.ctx;
     let mut nan_detected = false;
 
+    // Auto micro-batch for pretrain: start conservative since we don't know
+    // document lengths ahead of time.
+    if micro_batch == 0 {
+        micro_batch = 1;
+        tracing::info!("auto micro-batch = {micro_batch} (conservative default for pretrain)");
+    }
+    // Cap batch size for pretrain to avoid OOM on long documents
+    let eff_batch_size = args.batch_size.min(4).max(1);
+    if eff_batch_size < args.batch_size {
+        tracing::info!("capped batch-size from {} to {} for pretrain stability", args.batch_size, eff_batch_size);
+    }
+    if grad_accum == 0 {
+        grad_accum = eff_batch_size / micro_batch.max(1);
+        tracing::info!("auto grad-accum = {grad_accum}");
+    }
+
     for epoch in start_epoch..epochs {
         if INTERRUPTED.load(Ordering::SeqCst) || nan_detected {
             tracing::warn!("stopping pretraining (Ctrl-C or NaN loss)");

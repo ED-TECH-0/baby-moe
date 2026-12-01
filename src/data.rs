@@ -493,6 +493,11 @@ impl PretrainMixer {
     ///
     /// Returns up to `n` windows. Documents shorter than `ctx` are skipped;
     /// longer documents yield `doc_len / ctx` windows.
+    ///
+    /// Documents longer than `ctx * max_windows_per_doc` are skipped to avoid
+    /// extreme memory spikes from very long documents.
+    const MAX_WINDOWS_PER_DOC: usize = 8;
+
     pub fn sample_windows(&mut self, n: usize) -> Result<Vec<Sample>> {
         let tok = ByteTokenizer::new();
         let mut out = Vec::with_capacity(n);
@@ -507,11 +512,12 @@ impl PretrainMixer {
             let bytes = text.as_bytes();
             let mut tokens = tok.encode_bytes(bytes);
             tokens.push(EOS_ID);
-            // Cut into non-overlapping ctx windows
+            // Cut into non-overlapping ctx windows, capped to avoid huge docs
             let n_windows = tokens.len() / self.ctx;
             if n_windows == 0 {
                 continue;
             }
+            let n_windows = n_windows.min(Self::MAX_WINDOWS_PER_DOC);
             let wi = self.rng.gen_range(n_windows);
             let start = wi * self.ctx;
             let window: Vec<u32> = tokens[start..start + self.ctx].to_vec();
