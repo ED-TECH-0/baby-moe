@@ -348,32 +348,68 @@ fn main() -> Result<()> {
     let cli = Cli::parse();
     match cli.cmd {
         Cmd::Train(a) => {
-            if a.phase == "pretrain" {
-                let dev = pick_device()?;
-                return train::run_pretrain(&TrainArgs {
-                    phase: a.phase.clone(),
-                    init_from: a.init_from.clone(),
-                    unfreeze: a.unfreeze,
-                    stage: a.stage.clone(),
-                    epochs: a.epochs,
-                    stage_epochs: a.stage_epochs,
-                    batch_size: a.batch_size,
-                    micro_batch: a.micro_batch,
-                    grad_accum: a.grad_accum,
-                    lr: a.lr,
-                    min_lr: a.min_lr,
-                    warmup: a.warmup,
-                    weight_decay: a.weight_decay,
-                    max_grad_norm: a.max_grad_norm,
-                    steps_per_epoch: a.steps_per_epoch,
-                    seed: a.seed,
-                    resume: a.resume,
-                    data_dir: a.data_dir.clone(),
-                    ckpt_dir: a.checkpoint_dir.clone(),
-                    ctx: a.ctx,
-                    aux_coef: a.aux_coef,
-                    samples_per_epoch: a.samples,
-                }, &dev);
+            match a.phase.as_str() {
+                "pretrain" => {
+                    let dev = pick_device()?;
+                    return train::run_pretrain(
+                        &TrainArgs {
+                            phase: a.phase.clone(),
+                            init_from: a.init_from.clone(),
+                            unfreeze: a.unfreeze,
+                            stage: a.stage.clone(),
+                            epochs: a.epochs,
+                            stage_epochs: a.stage_epochs,
+                            batch_size: a.batch_size,
+                            micro_batch: a.micro_batch,
+                            grad_accum: a.grad_accum,
+                            lr: a.lr,
+                            min_lr: a.min_lr,
+                            warmup: a.warmup,
+                            weight_decay: a.weight_decay,
+                            max_grad_norm: a.max_grad_norm,
+                            steps_per_epoch: a.steps_per_epoch,
+                            seed: a.seed,
+                            resume: a.resume,
+                            data_dir: a.data_dir.clone(),
+                            ckpt_dir: a.checkpoint_dir.clone(),
+                            ctx: a.ctx,
+                            aux_coef: a.aux_coef,
+                            samples_per_epoch: a.samples,
+                        },
+                        &dev,
+                    );
+                }
+                "sft" => {
+                    let dev = pick_device()?;
+                    return train::run_sft(
+                        &TrainArgs {
+                            phase: a.phase.clone(),
+                            init_from: a.init_from.clone(),
+                            unfreeze: a.unfreeze,
+                            stage: a.stage.clone(),
+                            epochs: a.epochs,
+                            stage_epochs: a.stage_epochs,
+                            batch_size: a.batch_size,
+                            micro_batch: a.micro_batch,
+                            grad_accum: a.grad_accum,
+                            lr: a.lr,
+                            min_lr: a.min_lr,
+                            warmup: a.warmup,
+                            weight_decay: a.weight_decay,
+                            max_grad_norm: a.max_grad_norm,
+                            steps_per_epoch: a.steps_per_epoch,
+                            seed: a.seed,
+                            resume: a.resume,
+                            data_dir: a.data_dir.clone(),
+                            ckpt_dir: a.checkpoint_dir.clone(),
+                            ctx: a.ctx,
+                            aux_coef: a.aux_coef,
+                            samples_per_epoch: a.samples,
+                        },
+                        &dev,
+                    );
+                }
+                _ => {}
             }
             let args = TrainArgs {
                 phase: a.phase.clone(),

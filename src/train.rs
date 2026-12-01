@@ -1137,3 +1137,405 @@ pub fn run_pretrain(
     );
     Ok(())
 }
+
+/// Phase 2: SUPERVISED FINE-TUNING (SFT).
+pub fn run_sft(args: &TrainArgs, dev: &Device) -> Result<()> {
+    use crate::checkpoint::{self, CheckpointMeta, EpochLog};
+    use crate::data::{build_batch_fixed, load_stage, PretrainMixer, Sample, StageMixer};
+    use crate::evaluate;
+    use crate::loss::forward_loss;
+    use crate::optim::{accumulate_grads, cosine_lr};
+    use crate::rng::Rng;
+    use std::time::Instant;
+
+    let init_dir = args
+        .init_from
+        .as_deref()
+        .context("--init-from is required for --phase sft")?;
+    let loaded = checkpoint::load(init_dir, dev)?;
+    let mut cfg = loaded.meta.config.clone();
+    cfg.phase = "sft".to_string();
+    cfg.frozen = false;
+    cfg.validate().map_err(anyhow::Error::msg)?;
+
+    let mut model = loaded.model;
+    let mut optim = loaded.optim;
+    let mut rng = Rng::new(args.seed ^ 0xC0FFEE);
+    rng.set_state(loaded.meta.rng_state);
+
+    let mut history: Vec<EpochLog> = Vec::new();
+    let mut best_val = f64::INFINITY;
+    let mut global_step = loaded.meta.step;
+    let mut micro_batch = loaded.meta.micro_batch;
+    let mut grad_accum = loaded.meta.grad_accum;
+
+    let ckpt_dir = args.ckpt_dir.clone();
+    std::fs::create_dir_all(&ckpt_dir)
+        .with_context(|| format!("creating {}", ckpt_dir.display()))?;
+
+    // --- data: staged curriculum (reply-only mask) -----------------------
+    let mut val_sets: Vec<(u8, Vec<Sample>)> = Vec::new();
+    for s in [1u8, 2, 3] {
+        let d = load_stage(&args.data_dir, s, &cfg)
+            .with_context(|| format!("loading stage {s}"))?;
+        val_sets.push((s, d.val));
+    }
+    let mixer = StageMixer::load(&args.data_dir, &[(3, 0.4), (1, 0.3), (2, 0.3)], &cfg)?;
+
+    // --- pretrain mixer for 10% forgetting-reduction windows -------------
+    let pretrain_dir = args.data_dir.join("pretrain");
+    let mut pretrain_mixer = if pretrain_dir.is_dir() {
+        match PretrainMixer::load(&args.data_dir, cfg.ctx, args.seed) {
+            Ok(m) => Some(m),
+            Err(_) => {
+                tracing::warn!("no pretrain data found; SFT without forgetting-reduction mix");
+                None
+            }
+        }
+    } else {
+        None
+    };
+
+    // SFT LR = pretrain peak / 3
+    let pretrain_peak_lr = loaded.meta.peak_lr;
+    let sft_lr = (pretrain_peak_lr / 3.0).max(1e-6);
+    tracing::info!(
+        "SFT LR = {:.2e} (pretrain peak {:.2e} / 3)",
+        sft_lr, pretrain_peak_lr
+    );
+
+    let epochs = args.epochs.max(1);
+    let steps_per_epoch = args.steps_per_epoch.max(1);
+    let total_steps = steps_per_epoch as u64 * epochs as u64;
+
+    tracing::info!(
+        "device={:?} stored_params={} effective_params={} effective_depth={}",
+        dev,
+        model.stored_params(),
+        model.effective_params(),
+        cfg.effective_recurrent_depth()
+    );
+    tracing::info!(
+        "phase=sft batch_size={} micro={} accum={} ctx={} epochs={} steps/epoch={} total_steps={}",
+        args.batch_size,
+        micro_batch,
+        grad_accum,
+        cfg.ctx,
+        epochs,
+        steps_per_epoch,
+        total_steps
+    );
+
+    let mut peak_vram = gpu_mem_used_mib().unwrap_or(0);
+    let phase_t = cfg.ctx;
+    let mut nan_detected = false;
+
+    // Pretrain val perplexity baseline (measured once, before SFT)
+    let pretrain_val_ppl = if let Some(ref mut pm) = pretrain_mixer {
+        let val_windows = pm.val_windows(steps_per_epoch * micro_batch.max(1))?;
+        let (val_ce, _, _) = eval_samples(
+            &model,
+            &val_windows,
+            &cfg,
+            dev,
+            micro_batch.clamp(1, 2),
+            phase_t,
+            &mut rng,
+        )?;
+        Some(val_ce.exp())
+    } else {
+        None
+    };
+    if let Some(ppl) = pretrain_val_ppl {
+        tracing::info!("pretrain val perplexity before SFT: {:.1}", ppl);
+    }
+
+    for epoch in 0..epochs {
+        if INTERRUPTED.load(Ordering::SeqCst) || nan_detected {
+            break;
+        }
+        let t0 = Instant::now();
+        let pb = ProgressBar::new(steps_per_epoch as u64);
+        pb.set_style(
+            ProgressStyle::with_template(
+                "{spinner} [{elapsed_precise}] {bar:30} {pos}/{len} {msg}",
+            )
+            .unwrap_or_else(|_| ProgressStyle::default_bar()),
+        );
+        let (mut ce_acc, mut aux_acc, mut tok_acc, mut load_acc) =
+            (0f64, 0f64, 0usize, vec![0f32; cfg.n_experts]);
+        let mut norm_acc = 0f64;
+        let mut steps_done = 0usize;
+        let mut micro_count = 0usize;
+        let mut last_cur_micro = micro_batch.max(1);
+
+        for _ in 0..steps_per_epoch {
+            if INTERRUPTED.load(Ordering::SeqCst) {
+                break;
+            }
+            let lr = cosine_lr(
+                global_step,
+                total_steps.max(global_step + 1),
+                args.warmup,
+                sft_lr,
+                args.min_lr,
+            );
+            optim.set_lr(lr);
+
+            // 90% staged data + 10% pretrain windows (forgetting reduction)
+            let n_staged = (args.batch_size * 9) / 10;
+            let n_pretrain = args.batch_size - n_staged;
+            let mut all_refs: Vec<&Sample> = Vec::new();
+
+            // Staged samples
+            let staged_refs = mixer.sample_refs(n_staged, &mut rng);
+            all_refs.extend(staged_refs);
+
+            // Pretrain windows (collect into owned vector to avoid lifetime issues)
+            let mut pretrain_owned: Vec<Sample> = Vec::new();
+            if let Some(ref mut pm) = pretrain_mixer {
+                if n_pretrain > 0 {
+                    if let Ok(pretrain_samples) = pm.sample_windows(n_pretrain) {
+                        pretrain_owned.extend(pretrain_samples);
+                    }
+                }
+            }
+            for ps in &pretrain_owned {
+                all_refs.push(ps);
+            }
+
+            if all_refs.is_empty() {
+                continue;
+            }
+            let n_micro = all_refs.len() / micro_batch.max(1);
+            let cur_micro = micro_batch.max(1);
+            let cur_accum = grad_accum.max(1);
+            let (gn, step_ce, step_tok, step_aux, step_micro, step_load) = loop {
+                let want = cur_micro * cur_accum;
+                let refs: Vec<&Sample> = all_refs[..want.min(all_refs.len())].to_vec();
+                if refs.is_empty() {
+                    break (0.0, 0.0, 0usize, 0.0, 0usize, vec![0f32; cfg.n_experts]);
+                }
+                let n_micro = refs.chunks(cur_micro).count();
+                let attempt = (|| -> Result<Option<StepOutcome>> {
+                    let mut acc: Option<GradStore> = None;
+                    let (mut l_ce, mut l_tok, mut l_aux) = (0f64, 0usize, 0f64);
+                    let mut l_micro = 0usize;
+                    let mut l_load = vec![0f32; cfg.n_experts];
+                    for chunk in refs.chunks(cur_micro) {
+                        let batch = build_batch_fixed(chunk, phase_t, dev)?;
+                        let terms =
+                            forward_loss(&model, &batch, &cfg, true, n_micro as f64, &mut rng)?;
+                        l_ce += terms.ce as f64 * terms.supervised as f64;
+                        l_tok += terms.supervised;
+                        l_aux += terms.aux as f64;
+                        for (i, v) in terms.load.iter().enumerate() {
+                            if let Some(slot) = l_load.get_mut(i) {
+                                *slot += *v;
+                            }
+                        }
+                        let grads = optim.keep_param_grads(terms.total.backward()?);
+                        drop(terms);
+                        l_micro += 1;
+                        match &mut acc {
+                            Some(a) => accumulate_grads(a, grads)?,
+                            None => acc = Some(grads),
+                        }
+                        dev.synchronize()?;
+                    }
+                    let Some(grads) = acc else { return Ok(None) };
+                    let gn = optim.step(&grads)?;
+                    Ok(Some((gn, l_ce, l_tok, l_aux, l_micro, l_load)))
+                })();
+                match attempt {
+                    Ok(Some(v)) => break v,
+                    Ok(None) => break (0.0, 0.0, 0usize, 0.0, 0usize, vec![0f32; cfg.n_experts]),
+                    Err(e) => return Err(e),
+                }
+            };
+            last_cur_micro = cur_micro;
+            micro_batch = cur_micro;
+            grad_accum = cur_accum;
+            if step_micro == 0 {
+                continue;
+            }
+            aux_acc += step_aux;
+            micro_count += step_micro;
+            for (i, v) in step_load.iter().enumerate() {
+                if let Some(slot) = load_acc.get_mut(i) {
+                    *slot += *v;
+                }
+            }
+            dev.synchronize()?;
+            norm_acc += gn;
+            global_step += 1;
+            steps_done += 1;
+            ce_acc += step_ce;
+            tok_acc += step_tok;
+            let mean_ce = if step_tok > 0 {
+                step_ce / step_tok as f64
+            } else {
+                0.0
+            };
+            if !mean_ce.is_finite() {
+                tracing::error!("non-finite loss at step {global_step}; stopping SFT");
+                nan_detected = true;
+                break;
+            }
+            pb.set_message(format!("ce {:.3} gn {:.2} lr {:.2e}", mean_ce, gn, lr));
+            pb.inc(1);
+            if let Some(m) = gpu_mem_used_mib() {
+                peak_vram = peak_vram.max(m);
+            }
+        }
+        pb.finish_and_clear();
+
+        // Validation: val CE per stage + exact-match on locked test set
+        let mut val_ce_w = 0f64;
+        let mut val_n = 0usize;
+        let mut by_stage = Vec::new();
+        for (s, samples) in &val_sets {
+            let (ce, _a, _l) = eval_samples(
+                &model,
+                samples,
+                &cfg,
+                dev,
+                micro_batch.clamp(1, 2),
+                phase_t,
+                &mut rng,
+            )
+            .with_context(|| format!("validation of stage {s}"))?;
+            by_stage.push((*s, ce));
+            val_ce_w += ce * samples.len() as f64;
+            val_n += samples.len();
+        }
+        let val_ce = val_ce_w / val_n.max(1) as f64;
+
+        // Exact-match on locked test set (stage 3 only)
+        let test_em = match load_stage(&args.data_dir, 3, &cfg) {
+            Ok(d) => {
+                let n_test = (args.steps_per_epoch * 4).min(d.test.len());
+                let (correct, total) = evaluate::exact_match(
+                    &model,
+                    &d.test,
+                    n_test,
+                    dev,
+                    &mut rng,
+                )?;
+                Some((correct, total))
+            }
+            Err(_) => None,
+        };
+
+        let train_ce = if tok_acc > 0 {
+            ce_acc / tok_acc as f64
+        } else {
+            f64::NAN
+        };
+        let aux = aux_acc / micro_count.max(1) as f64;
+        let grad_norm = norm_acc / steps_done.max(1) as f64;
+        let n_load = micro_count;
+        let load: Vec<f64> = load_acc
+            .iter()
+            .map(|v| *v as f64 / n_load.max(1) as f64)
+            .collect();
+        let load_f32: Vec<f32> = load.iter().map(|v| *v as f32).collect();
+        if !crate::moe::expert_shares_within_bounds(&load_f32) {
+            tracing::warn!(
+                "expert load outside 10%..=40% band: {:?}",
+                load.iter().map(|v| (v * 100.0).round()).collect::<Vec<_>>()
+            );
+        }
+
+        let elapsed = t0.elapsed().as_secs_f64().max(1e-9);
+        let tps = tok_acc as f64 / elapsed;
+        if let Some(m) = gpu_mem_used_mib() {
+            peak_vram = peak_vram.max(m);
+        }
+
+        let em_pct = test_em.map(|(c, t)| 100.0 * c as f64 / t as f64).unwrap_or(-1.0);
+        tracing::info!(
+            "epoch {} [sft] train_ce={:.4} val_ce={:.4} test_em={:.1}% aux={:.4} gn={:.3} lr={:.2e} tok/s={:.0} load={:?}",
+            epoch + 1,
+            train_ce,
+            val_ce,
+            em_pct,
+            aux,
+            grad_norm,
+            optim.lr(),
+            tps,
+            load.iter().map(|v| (v * 100.0).round()).collect::<Vec<_>>()
+        );
+        for (s, ce) in &by_stage {
+            tracing::info!("  val stage {} ce={:.4}", s, ce);
+        }
+
+        sample_generations(&model, &cfg, dev, &mut rng, args.samples_per_epoch.min(5));
+
+        history.push(EpochLog {
+            epoch: epoch + 1,
+            phase: "sft".to_string(),
+            train_ce,
+            val_ce,
+            val_ce_by_stage: by_stage,
+            aux,
+            lr: optim.lr(),
+            grad_norm,
+            tokens_per_sec: tps,
+            expert_load: load.clone(),
+            step: global_step,
+        });
+
+        let is_best = val_ce < best_val;
+        if is_best {
+            best_val = val_ce;
+        }
+        let meta = CheckpointMeta {
+            step: global_step,
+            epoch: epoch + 1,
+            phase: "sft".to_string(),
+            frozen: false,
+            config: cfg.clone(),
+            adam: optim.cfg().clone(),
+            rng_state: rng.state(),
+            best_val,
+            history: history.clone(),
+            total_steps,
+            warmup_steps: args.warmup,
+            peak_lr: sft_lr,
+            min_lr: args.min_lr,
+            micro_batch,
+            grad_accum,
+        };
+        let saved = checkpoint::save(
+            &ckpt_dir,
+            &format!("ckpt-{global_step:08}"),
+            &model,
+            &optim,
+            &meta,
+        )?;
+        tracing::info!("saved {}", saved.display());
+        let mut protected = None;
+        if is_best {
+            let best_dir = checkpoint::save(&ckpt_dir, "best", &model, &optim, &meta)?;
+            tracing::info!("new best val {:.4} -> {}", best_val, best_dir.display());
+            protected = Some(best_dir);
+        }
+        checkpoint::prune(&ckpt_dir, 3, protected.as_deref())?;
+
+        if INTERRUPTED.load(Ordering::SeqCst) {
+            tracing::warn!("stopping after Ctrl-C; checkpoint is saved");
+            break;
+        }
+    }
+
+    println!(
+        "\nfinal: steps={global_step} best_val={:.4} peak_vram={} MiB\nparams stored={} effective={} depth={}",
+        best_val,
+        peak_vram,
+        model.stored_params(),
+        model.effective_params(),
+        cfg.effective_recurrent_depth()
+    );
+    Ok(())
+}
