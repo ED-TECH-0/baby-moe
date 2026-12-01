@@ -32,7 +32,10 @@ pub struct EpochLog {
 pub struct CheckpointMeta {
     pub step: u64,
     pub epoch: u32,
+    /// Training phase: "pretrain", "sft", "align", or "" (legacy staged mode).
     pub phase: String,
+    /// If true, training refuses to resume this checkpoint unless --unfreeze.
+    pub frozen: bool,
     pub config: Config,
     pub adam: AdamCfg,
     pub rng_state: u64,

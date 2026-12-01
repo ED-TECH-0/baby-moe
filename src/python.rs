@@ -206,6 +206,7 @@ impl BabyLoopedMoeNetwork {
                 step: 0,
                 epoch: 0,
                 phase: "python".to_string(),
+                frozen: false,
                 config: inner.cfg.clone(),
                 adam: inner.optim.cfg().clone(),
                 rng_state: inner.rng.state(),

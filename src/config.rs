@@ -41,6 +41,12 @@ pub struct Config {
     pub rope_theta: f32,
     /// RMSNorm epsilon.
     pub rms_eps: f32,
+    /// Training phase: "pretrain", "sft", "align", or "" (legacy staged mode).
+    #[serde(default)]
+    pub phase: String,
+    /// If true, training refuses to resume this checkpoint unless --unfreeze.
+    #[serde(default)]
+    pub frozen: bool,
 }
 
 impl Default for Config {
@@ -68,6 +74,8 @@ impl Default for Config {
             dense_ffn: false,
             rope_theta: 10_000.0,
             rms_eps: 1e-6,
+            phase: String::new(),
+            frozen: false,
         }
     }
 }

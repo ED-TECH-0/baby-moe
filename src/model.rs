@@ -811,6 +811,8 @@ mod tests {
             dense_ffn: false,
             rope_theta: 10_000.0,
             rms_eps: 1e-6,
+            phase: String::new(),
+            frozen: false,
         }
     }
 

@@ -15,6 +15,7 @@ use candle_core::{Device, Tensor};
 
 use crate::config::Config;
 use crate::prompts;
+use crate::rng::Rng;
 use crate::tokenizer::{ByteTokenizer, EOS_ID};
 
 /// Number of unique stage-3 problems reserved for the final test set.
@@ -396,7 +397,185 @@ impl StageMixer {
     }
 }
 
-/// Ensure the data directory contains the stages we need.
+/// One pre-training document on disk: path, deterministic hash, and split.
+#[derive(Debug, Clone)]
+pub struct PretrainDoc {
+    pub path: PathBuf,
+    pub hash: String,
+    pub is_val: bool,
+}
+
+/// Streamed pre-training data loader.
+///
+/// Reads documents from `./data_feeds/pretrain/*.txt` (one document per file,
+/// named `<hash>_train.txt` or `<hash>_val.txt` by the fetch script).
+///
+/// Documents are concatenated with EOS separators and cut into random windows
+/// of length `ctx`. Every token in a window is supervised (next-byte CE on ALL
+/// tokens — no reply mask). Files are read one at a time so the full corpus
+/// never needs to fit in RAM.
+#[derive(Debug)]
+pub struct PretrainMixer {
+    train_docs: Vec<PretrainDoc>,
+    val_docs: Vec<PretrainDoc>,
+    rng: Rng,
+    ctx: usize,
+}
+
+impl PretrainMixer {
+    /// Scan `root/pretrain/` for train/val document files.
+    pub fn load(root: &Path, ctx: usize, seed: u64) -> Result<Self> {
+        let pretrain_dir = root.join("pretrain");
+        if !pretrain_dir.is_dir() {
+            bail!(
+                "pretrain dir {} not found — run data_feeds/fetch_pretrain.py",
+                pretrain_dir.display()
+            );
+        }
+        let mut train_docs = Vec::new();
+        let mut val_docs = Vec::new();
+        for entry in std::fs::read_dir(&pretrain_dir)? {
+            let entry = entry?;
+            let path = entry.path();
+            if path.extension().and_then(|e| e.to_str()) != Some("txt") {
+                continue;
+            }
+            let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+            if !name.ends_with("_train.txt") && !name.ends_with("_val.txt") {
+                continue;
+            }
+            let hash = name.split('_').next().unwrap_or(name).to_string();
+            let is_val = name.ends_with("_val.txt");
+            let doc = PretrainDoc { path, hash, is_val };
+            if is_val {
+                val_docs.push(doc);
+            } else {
+                train_docs.push(doc);
+            }
+        }
+        if train_docs.is_empty() {
+            bail!(
+                "no pre-train documents found in {} (need *_train.txt files)",
+                pretrain_dir.display()
+            );
+        }
+        Ok(Self {
+            train_docs,
+            val_docs,
+            rng: Rng::new(seed),
+            ctx,
+        })
+    }
+
+    /// Number of training documents.
+    pub fn train_count(&self) -> usize {
+        self.train_docs.len()
+    }
+
+    /// Number of validation documents.
+    pub fn val_count(&self) -> usize {
+        self.val_docs.len()
+    }
+
+    /// Read `n` random training documents and cut them into `ctx`-length windows.
+    /// Each window becomes one `Sample` with all tokens supervised.
+    ///
+    /// Returns up to `n` windows. Documents shorter than `ctx` are skipped;
+    /// longer documents yield `doc_len / ctx` windows.
+    pub fn sample_windows(&mut self, n: usize) -> Result<Vec<Sample>> {
+        let tok = ByteTokenizer::new();
+        let mut out = Vec::with_capacity(n);
+        let mut attempts = 0;
+        let max_attempts = n * 10;
+        while out.len() < n && attempts < max_attempts {
+            attempts += 1;
+            let idx = self.rng.gen_range(self.train_docs.len());
+            let doc = &self.train_docs[idx];
+            let text = std::fs::read_to_string(&doc.path)
+                .with_context(|| format!("reading {}", doc.path.display()))?;
+            let bytes = text.as_bytes();
+            let mut tokens = tok.encode_bytes(bytes);
+            tokens.push(EOS_ID);
+            // Cut into non-overlapping ctx windows
+            let n_windows = tokens.len() / self.ctx;
+            if n_windows == 0 {
+                continue;
+            }
+            let wi = self.rng.gen_range(n_windows);
+            let start = wi * self.ctx;
+            let window: Vec<u32> = tokens[start..start + self.ctx].to_vec();
+            let loss_mask = vec![1u8; self.ctx];
+            out.push(Sample {
+                tokens: window,
+                loss_mask,
+                text: format!("[pretrain] doc={} window={}", doc.hash, wi),
+            });
+        }
+        Ok(out)
+    }
+
+    /// Build one validation window from the val split (deterministic by doc hash).
+    pub fn val_windows(&mut self, n: usize) -> Result<Vec<Sample>> {
+        // Deterministic: iterate val docs in hash order, take first n windows
+        let tok = ByteTokenizer::new();
+        let mut out = Vec::with_capacity(n);
+        let mut docs: Vec<&PretrainDoc> = self.val_docs.iter().collect();
+        docs.sort_by_key(|d| &d.hash);
+        for doc in docs {
+            if out.len() >= n {
+                break;
+            }
+            let text = std::fs::read_to_string(&doc.path)
+                .with_context(|| format!("reading {}", doc.path.display()))?;
+            let bytes = text.as_bytes();
+            let mut tokens = tok.encode_bytes(bytes);
+            tokens.push(EOS_ID);
+            let n_windows = tokens.len() / self.ctx;
+            for wi in 0..n_windows {
+                if out.len() >= n {
+                    break;
+                }
+                let start = wi * self.ctx;
+                let window: Vec<u32> = tokens[start..start + self.ctx].to_vec();
+                let loss_mask = vec![1u8; self.ctx];
+                out.push(Sample {
+                    tokens: window,
+                    loss_mask,
+                    text: format!("[pretrain-val] doc={} window={}", doc.hash, wi),
+                });
+            }
+        }
+        Ok(out)
+    }
+}
+
+/// Ensure the pretrain data directory exists with documents.
+pub fn verify_pretrain(root: &Path) -> Result<()> {
+    let dir = root.join("pretrain");
+    if !dir.is_dir() {
+        bail!(
+            "missing {} — run `python3 data_feeds/fetch_pretrain.py`",
+            dir.display()
+        );
+    }
+    let has_train = std::fs::read_dir(&dir)
+        .with_context(|| format!("reading {}", dir.display()))?
+        .filter_map(|e| e.ok())
+        .any(|e| {
+            e.file_name()
+                .to_str()
+                .map(|name| name.ends_with("_train.txt"))
+                .unwrap_or(false)
+        });
+    if !has_train {
+        bail!(
+            "no *_train.txt files in {} — run `python3 data_feeds/fetch_pretrain.py`",
+            dir.display()
+        );
+    }
+    Ok(())
+}
+
 pub fn verify_data(root: &Path, stages: &[u8]) -> Result<()> {
     for &s in stages {
         let p = stage_path(root, s);
