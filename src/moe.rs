@@ -183,8 +183,8 @@ impl MoeLayer {
 
         // Shared experts: always applied to every token.
         let mut out = Tensor::zeros((bt, d), x.dtype(), dev)?;
-        for e in 0..self.n_shared {
-            let y = self.shared_experts[e].forward(&xf)?;
+        for expert in &self.shared_experts {
+            let y = expert.forward(&xf)?;
             out = out.broadcast_add(&y)?;
         }
         // Scale shared experts by 1/n_shared to keep magnitude stable.
@@ -194,7 +194,7 @@ impl MoeLayer {
 
         // Routed experts: dispatch via gather/scatter.
         let w_flat = weights.flatten_all()?; // [bt * k], f32
-        for e in 0..self.n_routed {
+        for (e, expert) in self.routed_experts.iter().enumerate().take(self.n_routed) {
             let mut rows: Vec<u32> = Vec::new();
             let mut flat_slots: Vec<u32> = Vec::new();
             for (row, ids) in ids_host.iter().enumerate() {
@@ -211,7 +211,7 @@ impl MoeLayer {
             let n = rows.len();
             let rows_t = Tensor::from_vec(rows, (n,), dev)?;
             let sel = xf.index_select(&rows_t, 0)?;
-            let y = self.routed_experts[e].forward(&sel)?;
+            let y = expert.forward(&sel)?;
             let slot_t = Tensor::from_vec(flat_slots, (n,), dev)?;
             let w_sel = w_flat.index_select(&slot_t, 0)?;
             let w_t = w_sel.to_dtype(x.dtype())?.unsqueeze(1)?;

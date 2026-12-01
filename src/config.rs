@@ -22,6 +22,12 @@ pub struct Config {
     pub act_halting: bool,
     /// Threshold for ACT halting.
     pub act_epsilon: f32,
+    /// Enable neuron bonding: learned lateral exchange between neurons in each layer.
+    pub lateral_bonding: bool,
+    /// Strength of the bonding gate (0 = no bonding, 1 = full mixing).
+    pub bonding_strength: f64,
+    /// Enable cross-loop dense memory: each loop can read all previous loop states.
+    pub cross_loop_memory: bool,
     pub ctx: usize,
     pub dropout: f32,
     /// Weight of the Switch-style load-balancing auxiliary loss.
@@ -52,6 +58,9 @@ impl Default for Config {
             expert_hidden: 1024,
             act_halting: true,
             act_epsilon: 0.01,
+            lateral_bonding: true,
+            bonding_strength: 0.5,
+            cross_loop_memory: true,
             ctx: 512,
             dropout: 0.0,
             aux_coef: 0.01,
@@ -93,6 +102,12 @@ impl Config {
             return Err(format!(
                 "n_shared_experts ({}) cannot exceed n_experts ({})",
                 self.n_shared_experts, self.n_experts
+            ));
+        }
+        if self.bonding_strength < 0.0 || self.bonding_strength > 1.0 {
+            return Err(format!(
+                "bonding_strength ({}) must be in 0.0..=1.0",
+                self.bonding_strength
             ));
         }
         if self.n_loops == 0 || self.n_shared_blocks == 0 {

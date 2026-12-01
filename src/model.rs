@@ -5,7 +5,7 @@
 //! - **Prelude**: standard transformer layers run once on the input.
 //! - **Recurrent Block**: shared transformer blocks run `n_loops` times.
 //!   Each iteration applies LTI-stable input injection:
-//!     h_{t+1} = A·h_t + B·e + Transformer(h_t)
+//!   h_{t+1} = A·h_t + B·e + Transformer(h_t)
 //!   where `e` is the Prelude output, `A` is a learned negative-diagonal
 //!   matrix (spectral radius < 1 by construction), and `B` injects the
 //!   original input at every step to prevent drift.
@@ -240,6 +240,62 @@ struct Block {
     attn: Attention,
     ffn_norm: RmsNorm,
     ffn: Ffn,
+    /// Neuron bonding: learned lateral exchange between neurons in this layer.
+    bonding: Option<LateralBonding>,
+}
+
+/// Learned lateral exchange between neurons.
+///
+/// Computes: `out = x + strength * (W_bond @ x)` where `W_bond` is a
+/// learnable `[d_model, d_model]` matrix initialized near identity.
+/// This lets every neuron directly "bond" with every other neuron,
+/// creating fast information exchange across the feature dimension.
+struct LateralBonding {
+    weight: Dense,
+    gate: Dense,
+    strength: f64,
+}
+
+impl LateralBonding {
+    fn new(vb: VarBuilder<'_>, cfg: &Config, _dev: &Device) -> Result<Self> {
+        // Start near identity so bonding is a gentle residual at init.
+        let init_w = candle_nn::Init::Const(1.0);
+        let weight = Dense::new_with_init(
+            vb.pp("bonding_weight"),
+            cfg.d_model,
+            cfg.d_model,
+            init_w,
+            true,
+        )?;
+        let gate = Dense::new(
+            vb.pp("bonding_gate"),
+            cfg.d_model,
+            cfg.d_model,
+            0.02,
+            true,
+        )?;
+        Ok(Self {
+            weight,
+            gate,
+            strength: cfg.bonding_strength,
+        })
+    }
+
+    fn forward(&self, x: &Tensor) -> Result<Tensor> {
+        // x: [B, T, D]
+        let mixed = self.weight.forward(x)?; // W_bond @ x : neuron-to-neuron mixing
+        // sigmoid(gate(x)) = 1 / (1 + exp(-gate(x)))
+        let g = self
+            .gate
+            .forward(x)?
+            .neg()?
+            .exp()?
+            .affine(1.0, 1.0)?
+            .recip()?; // per-neuron gate in (0,1)
+        let bonded = mixed.broadcast_mul(&g)?; // gated mixing
+        let out = x.broadcast_add(&bonded.affine(self.strength, 0.0)?)?;
+        Ok(out)
+    }
 }
 
 impl Block {
@@ -253,11 +309,17 @@ impl Block {
         } else {
             Ffn::Moe(MoeLayer::new(vb.pp("moe"), cfg, residual_scale)?)
         };
+        let bonding = if cfg.lateral_bonding {
+            Some(LateralBonding::new(vb.pp("bonding"), cfg, dev)?)
+        } else {
+            None
+        };
         Ok(Self {
             attn_norm: RmsNorm::new(vb.pp("attn_norm"), cfg.d_model, cfg.rms_eps as f64)?,
             attn: Attention::new(vb.pp("attn"), cfg, residual_scale, dev)?,
             ffn_norm: RmsNorm::new(vb.pp("ffn_norm"), cfg.d_model, cfg.rms_eps as f64)?,
             ffn,
+            bonding,
         })
     }
 
@@ -274,6 +336,12 @@ impl Block {
         let a = self.attn.forward(&a, causal)?;
         let a = dropout(&a, p, train, rng)?;
         let h = x.broadcast_add(&a)?;
+        // Neuron bonding: direct neuron-to-neuron information exchange.
+        let h = if let Some(b) = &self.bonding {
+            b.forward(&h)?
+        } else {
+            h
+        };
         let m = self.ffn_norm.forward(&h)?;
         let (m, stats) = self.ffn.forward(&m, valid)?;
         let m = dropout(&m, p, train, rng)?;
@@ -299,7 +367,7 @@ impl BlockStack {
         for i in 0..n {
             blocks.push(Block::new(
                 vb.pp(format!("block.{i}")),
-                &cfg,
+                cfg,
                 residual_scale,
                 dev,
             )?);
@@ -452,8 +520,8 @@ impl Model {
             prelude,
             recurrent,
             coda,
-            loop_a_log: loop_a_log,
-            loop_b: loop_b,
+            loop_a_log,
+            loop_b,
             loop_index_embed,
             loop_halt_logits,
             final_norm,
@@ -498,10 +566,12 @@ impl Model {
             .forward(&x0, &self.causal, &valid, opts.train, opts.dropout, opts.rng)?
             .0;
 
-        // Recurrent loop with LTI-stable injection.
+        // Recurrent loop with LTI-stable injection and cross-loop dense memory.
         let mut h = e.clone();
         let mut aux_sum = Tensor::zeros((), DType::F32, &self.dev)?;
         let mut loops = Vec::with_capacity(self.cfg.n_loops);
+        // Cross-loop memory: every loop can read from all previous loop outputs.
+        let mut loop_memory: Vec<Tensor> = Vec::with_capacity(self.cfg.n_loops);
 
         // A = -exp(log_A): negative diagonal, spectral radius < 1 by construction.
         let a_diag = self.loop_a_log.exp()?.neg()?;
@@ -517,7 +587,17 @@ impl Model {
                 .loop_index_embed
                 .narrow(0, loop_idx, 1)?
                 .to_dtype(self.compute)?;
-            let h_in = h.broadcast_add(&loop_pos)?;
+            let mut h_in = h.broadcast_add(&loop_pos)?;
+
+            // Cross-loop dense memory: add a summary of all previous loop states.
+            // This connects every loop to every previous loop (dense temporal connectivity).
+            if self.cfg.cross_loop_memory && !loop_memory.is_empty() {
+                // Stack all previous outputs: [n_prev, b, t, d] → mean → [b, t, d]
+                let stacked = Tensor::stack(&loop_memory, 0)?;
+                let memory_summary = stacked.mean_all()?;
+                // Broadcast memory_summary [b,t,d] to match h_in
+                h_in = h_in.broadcast_add(&memory_summary)?;
+            }
 
             // Apply recurrent blocks once.
             let (transformer_out, block_stats) = self.recurrent.forward(
@@ -531,6 +611,9 @@ impl Model {
             for s in &block_stats {
                 aux_sum = aux_sum.add(&s.aux)?;
             }
+
+            // Store this loop's output for future loops to read.
+            loop_memory.push(h.clone());
 
             // LTI injection: h_{t+1} = A·h_t + B·e + Transformer(h_t)
             // A·h_t: element-wise multiply by negative diagonal.
@@ -559,15 +642,14 @@ impl Model {
                 .to_dtype(DType::F32)?
                 .sum_all()?
                 .to_scalar::<f32>()?
-                .max(0.0)
-                .min(1.0);
+                .clamp(0.0, 1.0);
             halt_probs.push(halt_p_mean);
 
             if self.cfg.act_halting && loop_idx < self.cfg.n_loops - 1 {
                 // Tokens that halt stop updating; their state is frozen.
                 let _halt_mask = active
                     .clone()
-                    .broadcast_mul(&Tensor::new(halt_p_mean as f32, &self.dev)?)?;
+                    .broadcast_mul(&Tensor::new(halt_p_mean, &self.dev)?)?;
                 // For simplicity in this baby implementation, we apply a soft halt:
                 // scale the update by (1 - halt_prob) so halted tokens change less.
                 let update_scale = (1.0 - halt_p_mean).max(0.0);
@@ -624,19 +706,19 @@ impl Model {
             .prelude
             .blocks
             .iter()
-            .map(|b| block_param_count(b))
+            .map(block_param_count)
             .sum::<usize>();
         let recurrent_params = self
             .recurrent
             .blocks
             .iter()
-            .map(|b| block_param_count(b))
+            .map(block_param_count)
             .sum::<usize>();
         let coda_params = self
             .coda
             .blocks
             .iter()
-            .map(|b| block_param_count(b))
+            .map(block_param_count)
             .sum::<usize>();
         self.embed_params
             + prelude_params
@@ -719,6 +801,9 @@ mod tests {
             expert_hidden: 64,
             act_halting: false,
             act_epsilon: 0.01,
+            lateral_bonding: true,
+            bonding_strength: 0.5,
+            cross_loop_memory: true,
             ctx: 16,
             dropout: 0.0,
             aux_coef: 0.01,
