@@ -1,0 +1,3 @@
+Title: A proof of Minh's conjecture
+
+Abstract: We prove Minh's conjecture that, over any field, the ordinary and symbolic powers of the edge ideal of a finite simple graph have the same Castelnuovo--Mumford regularity at every positive exponent. We also prove that each ordinary power has the same regularity as its integral closure.

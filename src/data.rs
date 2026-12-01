@@ -407,7 +407,8 @@ pub struct PretrainDoc {
 
 /// Streamed pre-training data loader.
 ///
-/// Reads documents from `./data_feeds/pretrain/*.txt` (one document per file,
+/// Reads documents from `./data_feeds/pretrain/*.txt` and
+/// `./data_feeds/math_physics/*.txt` (one document per file,
 /// named `<hash>_train.txt` or `<hash>_val.txt` by the fetch script).
 ///
 /// Documents are concatenated with EOS separators and cut into random windows
@@ -423,34 +424,44 @@ pub struct PretrainMixer {
 }
 
 impl PretrainMixer {
-    /// Scan `root/pretrain/` for train/val document files.
+    /// Scan `root/pretrain/` and `root/math_physics/` for train/val document files.
     pub fn load(root: &Path, ctx: usize, seed: u64) -> Result<Self> {
         let pretrain_dir = root.join("pretrain");
-        if !pretrain_dir.is_dir() {
+        let math_physics_dir = root.join("math_physics");
+        let mut dirs: Vec<PathBuf> = Vec::new();
+        if pretrain_dir.is_dir() {
+            dirs.push(pretrain_dir.clone());
+        }
+        if math_physics_dir.is_dir() {
+            dirs.push(math_physics_dir.clone());
+        }
+        if dirs.is_empty() {
             bail!(
-                "pretrain dir {} not found — run data_feeds/fetch_pretrain.py",
-                pretrain_dir.display()
+                "no pre-train data dirs found — run data_feeds/fetch_pretrain.py \
+                 or data_feeds/fetch_math_physics.py"
             );
         }
         let mut train_docs = Vec::new();
         let mut val_docs = Vec::new();
-        for entry in std::fs::read_dir(&pretrain_dir)? {
-            let entry = entry?;
-            let path = entry.path();
-            if path.extension().and_then(|e| e.to_str()) != Some("txt") {
-                continue;
-            }
-            let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-            if !name.ends_with("_train.txt") && !name.ends_with("_val.txt") {
-                continue;
-            }
-            let hash = name.split('_').next().unwrap_or(name).to_string();
-            let is_val = name.ends_with("_val.txt");
-            let doc = PretrainDoc { path, hash, is_val };
-            if is_val {
-                val_docs.push(doc);
-            } else {
-                train_docs.push(doc);
+        for dir in &dirs {
+            for entry in std::fs::read_dir(dir)? {
+                let entry = entry?;
+                let path = entry.path();
+                if path.extension().and_then(|e| e.to_str()) != Some("txt") {
+                    continue;
+                }
+                let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+                if !name.ends_with("_train.txt") && !name.ends_with("_val.txt") {
+                    continue;
+                }
+                let hash = name.split('_').next().unwrap_or(name).to_string();
+                let is_val = name.ends_with("_val.txt");
+                let doc = PretrainDoc { path, hash, is_val };
+                if is_val {
+                    val_docs.push(doc);
+                } else {
+                    train_docs.push(doc);
+                }
             }
         }
         if train_docs.is_empty() {
@@ -551,26 +562,38 @@ impl PretrainMixer {
 
 /// Ensure the pretrain data directory exists with documents.
 pub fn verify_pretrain(root: &Path) -> Result<()> {
-    let dir = root.join("pretrain");
-    if !dir.is_dir() {
+    let pretrain_dir = root.join("pretrain");
+    let math_physics_dir = root.join("math_physics");
+    if !pretrain_dir.is_dir() && !math_physics_dir.is_dir() {
         bail!(
-            "missing {} — run `python3 data_feeds/fetch_pretrain.py`",
-            dir.display()
+            "missing {} and {} — run `python3 data_feeds/fetch_pretrain.py` \
+             or `python3 data_feeds/fetch_math_physics.py`",
+            pretrain_dir.display(),
+            math_physics_dir.display()
         );
     }
-    let has_train = std::fs::read_dir(&dir)
-        .with_context(|| format!("reading {}", dir.display()))?
-        .filter_map(|e| e.ok())
-        .any(|e| {
-            e.file_name()
-                .to_str()
-                .map(|name| name.ends_with("_train.txt"))
-                .unwrap_or(false)
-        });
+    let has_train = [&pretrain_dir, &math_physics_dir].iter().any(|dir| {
+        if !dir.is_dir() {
+            return false;
+        }
+        std::fs::read_dir(dir)
+            .ok()
+            .map(|entries| {
+                entries.flatten().any(|e| {
+                    e.path()
+                        .file_name()
+                        .and_then(|n| n.to_str())
+                        .map(|name| name.ends_with("_train.txt"))
+                        .unwrap_or(false)
+                })
+            })
+            .unwrap_or(false)
+    });
     if !has_train {
         bail!(
-            "no *_train.txt files in {} — run `python3 data_feeds/fetch_pretrain.py`",
-            dir.display()
+            "no *_train.txt files in pretrain/ or math_physics/ — run \
+             `python3 data_feeds/fetch_pretrain.py` or \
+             `python3 data_feeds/fetch_math_physics.py`"
         );
     }
     Ok(())

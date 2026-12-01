@@ -1,0 +1,3 @@
+Title: Power-Dependent Optimal Detuning of Microring Modulators Under Fabrication Variations
+
+Abstract: Wafer-scale simulations of 2000 silicon microring modulators show that correcting fabrication-induced resonance errors improves modulation amplitude at low power, but nonlinear effects at higher power make power-dependent resonance detuning targets preferable to perfect alignment.

@@ -1,0 +1,3 @@
+Title: Exact dimensionality of hyperbolic stationary measures
+
+Abstract: For finitely generated i.i.d. random walks we show all ergodic hyperbolic stationary measures are exact dimensional with dimension the sum of certain stable and unstable dimensions. We derive similar results for invariant measures for non-invertible skew-products with application to systems admitting stable holonomies and derive a new invariance principle in terms of pointwise dimension of fiber measures.

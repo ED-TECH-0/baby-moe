@@ -1,0 +1,3 @@
+Title: Holomorphicity and sharp systolic estimates for stable minimal surfaces
+
+Abstract: We prove that a complete, parabolic, branched minimal immersion of a Riemann surface $ $ in $\mathbb{R}^n$ that is stable on all finite-degree covering spaces has image contained in an even dimensional affine subspace and is holomorphic with respect to a constant orthogonal complex structure. Additionally, we prove that such covering stable minimal surfaces do not exist in a manifold with positive isotropic curvature. More quantitatively, for a stable branched minimal immersion $ $ into a manifold with uniformly positive isotropic curvature, we prove that the systole of $ $ is bounded logarithmically in terms of its genus. The logarithmic dependence is sharp.

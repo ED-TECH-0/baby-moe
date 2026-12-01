@@ -1,0 +1,3 @@
+Title: Widths of two-dimensional tori and their finite quotients
+
+Abstract: We find a combinatorial formula for all the Almgren-Pitts widths of flat tori and their finite isometric quotients. This allows us to compute the widths explicitly for a large class of flat spaces, such as flat tori, squares, equilateral triangles, and right isosceles triangles. One application, which will appear in the future, is the fine asymptotic formula for the volume-spectrum Weyl law for flat tori and their finite isometric quotients up to the fourth term.

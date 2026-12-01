@@ -1,0 +1,3 @@
+Title: Optimal Scaling Construction of Arbitrary-Size Fractal Point Sets
+
+Abstract: We formulate a procedure to produce sets of points which as an ensemble property posses prescribed scale free correlations for any number of points included in the set. The sets exhibit the self similarity behaviour at scales close to the larger available scale and continue to show it, in principal, infinitesimally. Special attention is given on how to produce sets with fractal dimension very close to zero. As an application, we produce a set to simulate data related to heavy-ion collision experiments in search of the QCD critical point. The set can lead to Gaussian single-particle densities bridging the gap between simulation and experiment.

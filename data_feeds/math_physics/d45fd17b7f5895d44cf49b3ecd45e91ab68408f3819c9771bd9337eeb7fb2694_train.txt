@@ -1,0 +1,3 @@
+Title: An Optimal Interior $C^{2, }$ Estimate for the Complex Monge-Amp re Equation
+
+Abstract: We prove an interior $C^{2, }$ estimate for plurisubharmonic solutions $u\in C^{1, }$ of the complex Monge-Amp re equation $\det(u_{i\overline j})=f$ when $f&gt;0$, $f\in C^ $ and $ &gt;1-2/n$, optimizing the $C^{2, }$ estimates of Dinew-Zhang-Zhang and Li-Li-Zhang. When the righthand side $f$ fails to be H lder continuous, but the Euclidean Laplacian of $f^{1/n}$ is bounded from below in the sense of distributions, we can prove a $C^{1,1} $ interior estimate. For a smooth positive $f$, the estimate implies that every such solution is smooth, proving the conjecture of B ocki and Dinew posed in Open Problems in Pluripotential Theory, Question 24.

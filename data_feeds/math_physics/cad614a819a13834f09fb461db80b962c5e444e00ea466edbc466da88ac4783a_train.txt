@@ -1,0 +1,3 @@
+Title: The Probability Sample in the Big Data Era: Theoretical Considerations and Practical Insights
+
+Abstract: This paper draws inspiration from the growing attention that national statistical offices are devoting to non-probabilitysamples and the possibility of integrating them with other sources, such as administrative registers and probability samples. Following a brief introduction on current trends related to new technologies and the wide availability of data, the contribution illustrates the main methodological approaches in the literature for the joint use of non-probability and probability samples. This integration aims to overcome the inferential limitations arising from the absence of a probability sampling frame.

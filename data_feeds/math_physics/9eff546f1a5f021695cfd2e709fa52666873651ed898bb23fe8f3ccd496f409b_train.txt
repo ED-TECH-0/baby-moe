@@ -1,0 +1,3 @@
+Title: Dynamic range extension of an inverse weak value tiltmeter
+
+Abstract: We present an investigation into a practical method of extending the dynamic range of an inverse weak value tiltmeter. The investigation is done using a Mach-Zehnder-based, inverse weak value tiltmeter. The tilt information is mapped onto a relative phase-shift between the beam paths. The phase-shift produced by a tilting mirror in one path is negated and tracked by a phase compensator in the other path. Without compensation, the sensitivity of the device drops dramatically for mirror tilts outside of the inverse weak value regime. With compensation, the sensitivity is maintained at a high level over a dynamic range that is extended by approximately four orders of magnitude.

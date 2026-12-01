@@ -1,0 +1,3 @@
+Title: Polynomial Energy Decay for Polynomially Unbounded Damping on the Disk
+
+Abstract: We study energy decay rates for the damped wave equation with polynomially controlled singular damping on the disk. The main result is a polynomial upper bound on the energy decay which improves as the damping becomes more singular. We prove a resolvent estimate on the disk and then utilize prior work in the field to connect these estimates to decay rates. This is accomplished using a variation of the Morawetz multiplier method.

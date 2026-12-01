@@ -1,0 +1,3 @@
+Title: On semistable Hessian type equations
+
+Abstract: Given a right-Noetherian polynomial, we consider the semistable $(1,1)$-class with positive polynomial mass on a compact K hler manifold. We establish a uniform relative $L^\infty$ estimate for generalized Hessian type equations with Orlicz weights on the densities. For a smooth positive density, we establish higher regularity of solutions outside the Hessian null locus, and we also obtain a Collins-Tosatti type characterization for this locus. We prove the existence and uniqueness of weak solutions. The equations considered here include the complex Hessian equation, the Hessian quotient equation, and the LYZ equation.

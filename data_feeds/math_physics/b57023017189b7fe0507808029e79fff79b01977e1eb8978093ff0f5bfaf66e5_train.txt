@@ -1,0 +1,3 @@
+Title: The xpDIRC Concept for Next-Generation DIRC Detectors
+
+Abstract: The next-generation DIRC (xpDIRC) represents a novel detector geometry concept currently being developed for advanced particle identification systems in high-energy physics experiments. Building upon the high-performance DIRC (hpDIRC) designed for the ePIC detector at the Electron-Ion Collider, the xpDIRC introduces a hybrid optical architecture that combines enhanced focusing optics, a wide plate light guide, and a compact expansion volume. Comprehensive Geant4 simulations demonstrate that the xpDIRC hybrid geometry achieves state-of-the-art performance in /K separation across the entire range of operation.

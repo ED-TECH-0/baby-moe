@@ -1,0 +1,3 @@
+Title: Classical mechanics
+
+In physics, classical mechanics is a theory that describes the effect of forces on the motion of macroscopic objects and bulk matter, without considering quantum effects, and often without incorporating relativistic effects either.

@@ -1,0 +1,3 @@
+Title: Approximate subhomogeneity in extensions of $C^*$-algebras of real rank zero
+
+Abstract: We construct two unital, $\mathcal Z$-stable $C^*$-algebras of real rank zero with a common simple AT quotient and stable simple AF ideals. The extensions have the same six-term exact sequence of abelian groups, with corresponding unit classes, but different orders on the ideal $K_0$-groups. The first algebra is an inductive limit of two-dimensional noncommutative CW complexes and fails cancellation of projections. The second is strongly quasidiagonal, but is not locally subhomogeneous and its Cuntz semigroup fails near unperforation. We also prove that the Cuntz semigroup of every separable, locally subhomogeneous, $\mathcal Z$-stable $C^*$-algebra is nearly unperforated.

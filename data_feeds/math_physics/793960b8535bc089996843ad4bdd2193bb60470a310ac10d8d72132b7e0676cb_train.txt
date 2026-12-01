@@ -1,0 +1,3 @@
+Title: A six-functor formalism for potent D-modules
+
+Abstract: On stacks there is a richer version of $\mathcal{D}$-modules---called \textit{potent $\mathcal{D}$-modules}---which decompletes at equivariant parameters, in the same sense that genuine equivariant $K$-theory decompletes equivariant cohomology. In this paper, we construct---for a broad class of geometric stacks and their formal completions---a six-functor formalism for potent $\mathcal{D}$-modules. We also show that on finite type separated schemes, this six-functor formalism is equivalent to the Gaitsgory-Rozenblyum six-functor formalism for 2-periodic $\mathcal{D}$-modules.

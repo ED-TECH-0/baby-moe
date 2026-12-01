@@ -1,0 +1,3 @@
+Title: Quantum-Inspired Multispectral Range Finding
+
+Abstract: Optical remote sensing instruments either resolve the world in three dimensions through laser altimetry, or in two spatial dimensions and spectrum in hyperspectral imaging, but never in all four degrees of freedom simultaneously. Vertically resolved hyperspectral imaging could resolve complex phenomena in the ocean, atmosphere, ecosystems, and cryosphere. We present a multispectral LiDAR scheme that uses dispersion-assisted time-multiplexed spectroscopy commonly used in quantum optics. We show a tabletop implementation with different spectral separations and range windows with independent ranging of spectral components. The scheme can in principle work at ultra-long range and large spectral bandwidth.

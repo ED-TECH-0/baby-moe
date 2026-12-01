@@ -1,0 +1,3 @@
+Title: From Local to Global Chaos in a Parametric Micromechanical Resonator
+
+Abstract: We establish and experimentally validate a predictive framework for engineering chaos in parametric resonators. A rotating-frame description reveals a tunable double-well structure. An energy-balance condition yields a closed-form Melnikov threshold for global chaos. Below it, period-doubling cascades generate chaos confined to either well; above it, a merging crisis unites the local attractors. Experiments in a micromechanical resonator confirm the predictions linking local instabilities to global transport and opening a route to tailored chaotic dynamics in micromechanical resonators.

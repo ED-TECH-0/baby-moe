@@ -1,0 +1,3 @@
+Title: Asymptotic estimates for sifted sums involving the M bius function and the number of prime factors
+
+Abstract: This paper gives refined quantitative estimates, valid in the range $1.9\le y\le x$, for $M_{2, }(x,y)=\sum_{\substack{p_{1}(n)&gt; y\\ n\leq x} } ( (n)-1) (n)$ and $M_ (x,y)=\sum_{\substack{p_{1}(n)&gt; y\\ n\leq x} } (n) (n)$ with $p_1(n)$ denoting the smallest prime factor. These are used to give sharp estimates for \[A_{2, }(x)=\sup_{f\in\mathcal{B}}|\sum_{2\leq n\leq x}( (n)-1) (n)f(p(n))|\quad \text{and} \quad A_ (x)=\sup_{f\in\mathcal{B}}|\sum_{2\leq n\leq x} (n) (n)f(p(n))|,\] where $\mathcal{B}$ is the set of all functions absolutely bounded by $1$.

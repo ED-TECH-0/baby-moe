@@ -1,0 +1,3 @@
+Title: Sandpile Topplings Generate a Monge-Amp re Field with Emergent Affine Geometry
+
+Abstract: One grain can trigger an avalanche in an Abelian sandpile prepared at three grains per site. After many dilute additions, the rescaled toppling counts approach a scalar field. The nonlinear Monge-Amp re equation fixes its shape and amplitude. Grains move in four directions, yet the field follows area-preserving stretches and shears of the pile and its drive. Doubling a uniformly driven disk's width and halving its height should preserve the peak of the mean toppling profile. A Poisson law calibrated on the disk predicts a drop to 47%. In simulations the ellipse retains 98.6% of the disk peak.
