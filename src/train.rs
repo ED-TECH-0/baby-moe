@@ -783,7 +783,7 @@ pub fn run_pretrain(
         None
     };
 
-    let model;
+    let mut model;
     let mut optim;
 
     if let Some(path) = &resume_path {
@@ -830,30 +830,62 @@ pub fn run_pretrain(
     let steps_per_epoch = args.steps_per_epoch.max(1);
     let total_steps = steps_per_epoch as u64 * epochs as u64;
 
-    tracing::info!(
-        "device={:?} stored_params={} effective_params={} effective_depth={}",
-        dev,
-        model.stored_params(),
-        model.effective_params(),
-        cfg.effective_recurrent_depth()
-    );
-    tracing::info!(
-        "phase=pretrain batch_size={} micro={} accum={} ctx={} epochs={} steps/epoch={} total_steps={}",
-        args.batch_size,
-        micro_batch,
-        grad_accum,
-        cfg.ctx,
-        epochs,
-        steps_per_epoch,
-        total_steps
-    );
+    // Pre-training is more sensitive than SFT; use a conservative default LR.
+    let pretrain_lr = if args.lr > 1e-4 { 1e-4 } else { args.lr };
+    if pretrain_lr != args.lr {
+        tracing::warn!(
+            "pretrain LR reduced from {:.2e} to {:.2e} for stability",
+            args.lr, pretrain_lr
+        );
+    }
+
+    if let Some(path) = &resume_path {
+        let loaded = checkpoint::load(path, dev)?;
+        if loaded.meta.frozen && !args.unfreeze {
+            bail!(
+                "checkpoint {} is frozen (phase={}). Use --unfreeze to resume training.",
+                path.display(),
+                loaded.meta.phase
+            );
+        }
+        model = loaded.model;
+        optim = loaded.optim;
+        history = loaded.meta.history.clone();
+        best_val = loaded.meta.best_val;
+        start_epoch = loaded.meta.epoch;
+        global_step = loaded.meta.step;
+        micro_batch = loaded.meta.micro_batch;
+        grad_accum = loaded.meta.grad_accum;
+        rng.set_state(loaded.meta.rng_state);
+        cfg = loaded.meta.config.clone();
+        tracing::info!(
+            "resumed {} at step {} epoch {} (phase={})",
+            path.display(),
+            global_step,
+            start_epoch,
+            loaded.meta.phase
+        );
+    } else {
+        model = Model::new(cfg.clone(), dev)?;
+        let named = model.named_vars()?;
+        let adam = AdamCfg {
+            lr: pretrain_lr,
+            beta1: 0.9,
+            beta2: 0.95,
+            eps: 1e-8,
+            weight_decay: args.weight_decay,
+            max_grad_norm: args.max_grad_norm,
+        };
+        optim = AdamW::new(&named, adam, dev)?;
+    }
 
     let mut peak_vram = gpu_mem_used_mib().unwrap_or(0);
     let phase_t = cfg.ctx;
+    let mut nan_detected = false;
 
     for epoch in start_epoch..epochs {
-        if INTERRUPTED.load(Ordering::SeqCst) {
-            tracing::warn!("Ctrl-C: finishing epoch and saving checkpoint");
+        if INTERRUPTED.load(Ordering::SeqCst) || nan_detected {
+            tracing::warn!("stopping pretraining (Ctrl-C or NaN loss)");
             break;
         }
         let t0 = Instant::now();
@@ -965,6 +997,11 @@ pub fn run_pretrain(
             } else {
                 0.0
             };
+            if !mean_ce.is_finite() {
+                tracing::error!("non-finite loss at step {steps_done}; stopping pretraining");
+                nan_detected = true;
+                break;
+            }
             let perplexity = mean_ce.exp();
             pb.set_message(format!(
                 "ce {:.3} ppl {:.1} gn {:.2} lr {:.2e}",
