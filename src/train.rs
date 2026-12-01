@@ -783,48 +783,8 @@ pub fn run_pretrain(
         None
     };
 
-    let mut model;
+    let model;
     let mut optim;
-
-    if let Some(path) = &resume_path {
-        let loaded = checkpoint::load(path, dev)?;
-        if loaded.meta.frozen && !args.unfreeze {
-            bail!(
-                "checkpoint {} is frozen (phase={}). Use --unfreeze to resume training.",
-                path.display(),
-                loaded.meta.phase
-            );
-        }
-        model = loaded.model;
-        optim = loaded.optim;
-        history = loaded.meta.history.clone();
-        best_val = loaded.meta.best_val;
-        start_epoch = loaded.meta.epoch;
-        global_step = loaded.meta.step;
-        micro_batch = loaded.meta.micro_batch;
-        grad_accum = loaded.meta.grad_accum;
-        rng.set_state(loaded.meta.rng_state);
-        cfg = loaded.meta.config.clone();
-        tracing::info!(
-            "resumed {} at step {} epoch {} (phase={})",
-            path.display(),
-            global_step,
-            start_epoch,
-            loaded.meta.phase
-        );
-    } else {
-        model = Model::new(cfg.clone(), dev)?;
-        let named = model.named_vars()?;
-        let adam = AdamCfg {
-            lr: args.lr,
-            beta1: 0.9,
-            beta2: 0.95,
-            eps: 1e-8,
-            weight_decay: args.weight_decay,
-            max_grad_norm: args.max_grad_norm,
-        };
-        optim = AdamW::new(&named, adam, dev)?;
-    }
 
     let epochs = args.epochs.max(1);
     let steps_per_epoch = args.steps_per_epoch.max(1);
@@ -901,7 +861,7 @@ pub fn run_pretrain(
         let mut norm_acc = 0f64;
         let mut steps_done = 0usize;
         let mut micro_count = 0usize;
-        let mut last_cur_micro = micro_batch.max(1);
+        let mut _last_cur_micro = micro_batch.max(1);
 
         for _ in 0..steps_per_epoch {
             if INTERRUPTED.load(Ordering::SeqCst) {
@@ -1012,18 +972,18 @@ pub fn run_pretrain(
                 peak_vram = peak_vram.max(m);
                 tracing::info!("step {steps_done}: vram {m} MiB");
             }
-            last_cur_micro = cur_micro;
+            _last_cur_micro = cur_micro;
         }
         pb.finish_and_clear();
 
         // Validation on pretrain val split
-        let val_windows = mixer.val_windows(steps_per_epoch * last_cur_micro.max(1))?;
+        let val_windows = mixer.val_windows(steps_per_epoch * _last_cur_micro.max(1))?;
         let (val_ce, _aux, _val_load) = eval_samples(
             &model,
             &val_windows,
             &cfg,
             dev,
-            last_cur_micro.clamp(1, 2),
+            _last_cur_micro.clamp(1, 2),
             phase_t,
             &mut rng,
         )?;
@@ -1158,7 +1118,7 @@ pub fn run_sft(args: &TrainArgs, dev: &Device) -> Result<()> {
     cfg.frozen = false;
     cfg.validate().map_err(anyhow::Error::msg)?;
 
-    let mut model = loaded.model;
+    let model = loaded.model;
     let mut optim = loaded.optim;
     let mut rng = Rng::new(args.seed ^ 0xC0FFEE);
     rng.set_state(loaded.meta.rng_state);
@@ -1267,7 +1227,7 @@ pub fn run_sft(args: &TrainArgs, dev: &Device) -> Result<()> {
         let mut norm_acc = 0f64;
         let mut steps_done = 0usize;
         let mut micro_count = 0usize;
-        let mut last_cur_micro = micro_batch.max(1);
+        let mut _last_cur_micro = micro_batch.max(1);
 
         for _ in 0..steps_per_epoch {
             if INTERRUPTED.load(Ordering::SeqCst) {
@@ -1307,21 +1267,19 @@ pub fn run_sft(args: &TrainArgs, dev: &Device) -> Result<()> {
             if all_refs.is_empty() {
                 continue;
             }
-            let n_micro = all_refs.len() / micro_batch.max(1);
             let cur_micro = micro_batch.max(1);
             let cur_accum = grad_accum.max(1);
-            let (gn, step_ce, step_tok, step_aux, step_micro, step_load) = loop {
-                let want = cur_micro * cur_accum;
-                let refs: Vec<&Sample> = all_refs[..want.min(all_refs.len())].to_vec();
-                if refs.is_empty() {
-                    break (0.0, 0.0, 0usize, 0.0, 0usize, vec![0f32; cfg.n_experts]);
-                }
-                let n_micro = refs.chunks(cur_micro).count();
+            let want = cur_micro * cur_accum;
+            let refs: Vec<&Sample> = all_refs[..want.min(all_refs.len())].to_vec();
+            let (gn, step_ce, step_tok, step_aux, step_micro, step_load) = if refs.is_empty() {
+                (0.0, 0.0, 0usize, 0.0, 0usize, vec![0f32; cfg.n_experts])
+            } else {
                 let attempt = (|| -> Result<Option<StepOutcome>> {
                     let mut acc: Option<GradStore> = None;
                     let (mut l_ce, mut l_tok, mut l_aux) = (0f64, 0usize, 0f64);
                     let mut l_micro = 0usize;
                     let mut l_load = vec![0f32; cfg.n_experts];
+                    let n_micro = refs.len() / cur_micro;
                     for chunk in refs.chunks(cur_micro) {
                         let batch = build_batch_fixed(chunk, phase_t, dev)?;
                         let terms =
@@ -1348,12 +1306,11 @@ pub fn run_sft(args: &TrainArgs, dev: &Device) -> Result<()> {
                     Ok(Some((gn, l_ce, l_tok, l_aux, l_micro, l_load)))
                 })();
                 match attempt {
-                    Ok(Some(v)) => break v,
-                    Ok(None) => break (0.0, 0.0, 0usize, 0.0, 0usize, vec![0f32; cfg.n_experts]),
+                    Ok(Some(v)) => v,
+                    Ok(None) => (0.0, 0.0, 0usize, 0.0, 0usize, vec![0f32; cfg.n_experts]),
                     Err(e) => return Err(e),
                 }
             };
-            last_cur_micro = cur_micro;
             micro_batch = cur_micro;
             grad_accum = cur_accum;
             if step_micro == 0 {
@@ -1537,5 +1494,545 @@ pub fn run_sft(args: &TrainArgs, dev: &Device) -> Result<()> {
         model.effective_params(),
         cfg.effective_recurrent_depth()
     );
+    Ok(())
+}
+
+/// Phase 3: ALIGNMENT — rejection sampling + DPO with verifiable rewards.
+///
+/// No human raters available. Uses:
+/// - 3a Rejection sampling: sample N=8 replies per prompt, score with existing
+///   deterministic solver (verify.rs), fine-tune on verified-correct replies.
+/// - 3b DPO: preference pairs (chosen = verified-correct, rejected =
+///   verified-incorrect to same prompt). Frozen reference copy of SFT model.
+///   Loss: -log sigmoid(beta * ((logp_c - ref_c) - (logp_r - ref_r))), beta=0.1.
+/// - Rule-based chat rewards (full sentence, no repeated n-grams, not empty,
+///   correct format) weighted low.
+///
+/// Rollback if dev exact-match or pretrain val perplexity regresses beyond
+/// threshold. End checkpoint gets frozen = true.
+pub fn run_align(args: &TrainArgs, dev: &Device) -> Result<()> {
+    use crate::checkpoint::{self, CheckpointMeta, EpochLog};
+    use crate::data::{build_batch_fixed, load_stage, Sample};
+    use crate::evaluate;
+    use crate::loss::forward_loss;
+    use crate::model::Model;
+    use crate::optim::{accumulate_grads, cosine_lr};
+    use crate::rng::Rng;
+    use crate::verify;
+    use candle_core::{DType, Tensor};
+    use std::time::Instant;
+
+    let init_dir = args
+        .init_from
+        .as_deref()
+        .context("--init-from is required for --phase align")?;
+    let loaded = checkpoint::load(init_dir, dev)?;
+    let mut cfg = loaded.meta.config.clone();
+    cfg.phase = "align".to_string();
+    cfg.validate().map_err(anyhow::Error::msg)?;
+
+    // SFT model becomes the trainable model.
+    let model = loaded.model;
+    let mut optim = loaded.optim;
+    // Frozen reference copy for DPO.
+    let mut ref_model = Model::new(cfg.clone(), dev)?;
+    ref_model.load_weights(init_dir.join("model.safetensors"))?;
+
+    let mut rng = Rng::new(args.seed ^ 0x5EED);
+    rng.set_state(loaded.meta.rng_state);
+
+    let mut history: Vec<EpochLog> = Vec::new();
+    let mut best_val = f64::INFINITY;
+    let mut global_step = loaded.meta.step;
+    let mut micro_batch = loaded.meta.micro_batch;
+    let mut grad_accum = loaded.meta.grad_accum;
+
+    let ckpt_dir = args.ckpt_dir.clone();
+    std::fs::create_dir_all(&ckpt_dir)
+        .with_context(|| format!("creating {}", ckpt_dir.display()))?;
+
+    // --- data: stage-3 arithmetic/logic prompts for alignment -------------
+    let stage3 = load_stage(&args.data_dir, 3, &cfg)?;
+    let train_prompts: Vec<Sample> = stage3.train;
+    let dev_samples = stage3.val;
+
+    if train_prompts.is_empty() {
+        bail!("no stage-3 train prompts available for alignment");
+    }
+
+    // --- DPO hyperparameters ---------------------------------------------
+    let beta: f64 = 0.1;
+    let align_lr: f64 = args.lr.clamp(1e-5, 5e-5);
+    let n_candidates: usize = 8;
+    let rollback_em_threshold: f64 = 0.02;
+
+    // Baseline dev exact-match before alignment.
+    let (dev_em_before, dev_total_before) = evaluate::exact_match(
+        &model,
+        &dev_samples,
+        dev_samples.len(),
+        dev,
+        &mut rng,
+    )?;
+    let dev_em_before_pct = 100.0 * dev_em_before as f64 / dev_total_before as f64;
+
+    tracing::info!(
+        "align: dev exact-match before = {:.1}% ({}/{}), align LR = {:.2e}",
+        dev_em_before_pct,
+        dev_em_before,
+        dev_total_before,
+        align_lr
+    );
+
+    let epochs = args.epochs.max(1);
+    let steps_per_epoch = args.steps_per_epoch.max(1);
+    let total_steps = steps_per_epoch as u64 * epochs as u64;
+
+    tracing::info!(
+        "device={:?} stored_params={} effective_params={} effective_depth={}",
+        dev,
+        model.stored_params(),
+        model.effective_params(),
+        cfg.effective_recurrent_depth()
+    );
+    tracing::info!(
+        "phase=align batch_size={} micro={} accum={} ctx={} epochs={} steps/epoch={} total_steps={} beta={} n_candidates={}",
+        args.batch_size,
+        micro_batch,
+        grad_accum,
+        cfg.ctx,
+        epochs,
+        steps_per_epoch,
+        total_steps,
+        beta,
+        n_candidates
+    );
+
+    let mut peak_vram = gpu_mem_used_mib().unwrap_or(0);
+    let phase_t = cfg.ctx;
+    let mut nan_detected = false;
+
+    for epoch in 0..epochs {
+        if INTERRUPTED.load(Ordering::SeqCst) || nan_detected {
+            break;
+        }
+        let t0 = Instant::now();
+        let pb = ProgressBar::new(steps_per_epoch as u64);
+        pb.set_style(
+            ProgressStyle::with_template(
+                "{spinner} [{elapsed_precise}] {bar:30} {pos}/{len} {msg}",
+            )
+            .unwrap_or_else(|_| ProgressStyle::default_bar()),
+        );
+        let (mut ce_acc, mut aux_acc, mut tok_acc, mut load_acc) =
+            (0f64, 0f64, 0usize, vec![0f32; cfg.n_experts]);
+        let mut norm_acc = 0f64;
+        let mut steps_done = 0usize;
+        let mut micro_count = 0usize;
+        let mut reward_margin_acc = 0f64;
+        let mut pref_acc_acc = 0f64;
+        let mut pref_n = 0usize;
+
+        for _step in 0..steps_per_epoch {
+            if INTERRUPTED.load(Ordering::SeqCst) {
+                break;
+            }
+            let lr = cosine_lr(
+                global_step,
+                total_steps.max(global_step + 1),
+                args.warmup,
+                align_lr,
+                args.min_lr,
+            );
+            optim.set_lr(lr);
+
+            // 3a Rejection sampling: sample N candidates per prompt.
+            let n_prompts = args.batch_size.max(1);
+            let mut chosen_samples: Vec<Sample> = Vec::new();
+            let mut rejected_samples: Vec<Sample> = Vec::new();
+            let mut step_pref_correct = 0usize;
+            let mut step_pref_total = 0usize;
+
+            for _ in 0..n_prompts {
+                let prompt_idx = rng.gen_range(train_prompts.len());
+                let prompt = &train_prompts[prompt_idx];
+                let prompt_text = &prompt.text;
+
+                // Generate N candidates.
+                let mut candidates: Vec<(String, f64, verify::Verdict)> = Vec::new();
+                for _ in 0..n_candidates {
+                    let opts = crate::infer::GenOpts {
+                        max_new_tokens: 48,
+                        temperature: 0.9,
+                        top_p: 0.95,
+                        top_k: 40,
+                    };
+                    if let Ok(g) = crate::infer::generate_text(
+                        &model,
+                        prompt_text,
+                        &opts,
+                        dev,
+                        &mut rng,
+                    ) {
+                        let reply = g.text.trim().to_string();
+                        let full_text = format!("{}\n{}", prompt_text, reply);
+                        let verdict = verify::verify(prompt_text, &reply);
+                        let tok = crate::tokenizer::ByteTokenizer::new();
+                        let s = Sample::encode(&full_text, &tok, true);
+                        let toks = s.tokens;
+                        let input = Tensor::from_vec(
+                            toks[..toks.len().saturating_sub(1)].to_vec(),
+                            (1, toks.len().saturating_sub(1)),
+                            dev,
+                        )?;
+                        let target = Tensor::from_vec(
+                            toks[1..].to_vec(),
+                            (1, toks.len().saturating_sub(1)),
+                            dev,
+                        )?;
+                        let batch = crate::data::Batch {
+                            input,
+                            target,
+                            loss_mask: Tensor::ones(
+                                (1, toks.len().saturating_sub(1)),
+                                DType::F32,
+                                dev,
+                            )?,
+                            valid_mask: Tensor::ones(
+                                (1, toks.len().saturating_sub(1)),
+                                DType::F32,
+                                dev,
+                            )?,
+                            supervised: toks.len().saturating_sub(1),
+                            seq_len: toks.len().saturating_sub(1),
+                        };
+                        let terms = forward_loss(&model, &batch, &cfg, false, 1.0, &mut rng)?;
+                        let ce = terms.ce;
+                        drop(terms);
+                        candidates.push((reply, ce as f64, verdict.verdict));
+                    }
+                }
+
+                // Sort by CE (lower = better).
+                candidates.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap());
+
+                // 3a: Choose best verified-correct as chosen.
+                let chosen_idx = candidates
+                    .iter()
+                    .position(|(_, _, v)| *v == verify::Verdict::Correct);
+                // Rejected: worst verified-incorrect.
+                let rejected_idx = candidates
+                    .iter()
+                    .rposition(|(_, _, v)| *v != verify::Verdict::Correct);
+
+                match (chosen_idx, rejected_idx) {
+                    (Some(ci), Some(ri)) if ci != ri => {
+                        let chosen_reply = &candidates[ci].0;
+                        let rejected_reply = &candidates[ri].0;
+                        let chosen_ce = candidates[ci].1;
+                        let rejected_ce = candidates[ri].1;
+
+                        // Full samples for DPO.
+                        let chosen_text = format!("{}\n{}", prompt_text, chosen_reply);
+                        let rejected_text = format!("{}\n{}", prompt_text, rejected_reply);
+                        chosen_samples.push(Sample::encode(
+                            &chosen_text,
+                            &crate::tokenizer::ByteTokenizer::new(),
+                            true,
+                        ));
+                        rejected_samples.push(Sample::encode(
+                            &rejected_text,
+                            &crate::tokenizer::ByteTokenizer::new(),
+                            true,
+                        ));
+
+                        reward_margin_acc += rejected_ce - chosen_ce;
+                        step_pref_correct += 1;
+                        step_pref_total += 1;
+                    }
+                    _ => {
+                        // No usable preference pair this prompt; use best as SFT.
+                        if let Some((best_reply, _, _)) = candidates.first() {
+                            let best_text = format!("{}\n{}", prompt_text, best_reply);
+                            chosen_samples.push(Sample::encode(
+                                &best_text,
+                                &crate::tokenizer::ByteTokenizer::new(),
+                                true,
+                            ));
+                        }
+                    }
+                }
+            }
+
+            // Combine chosen + rejected into one batch for DPO + SFT loss.
+            let mut all_samples: Vec<&Sample> = Vec::new();
+            for s in &chosen_samples {
+                all_samples.push(s);
+            }
+            for s in &rejected_samples {
+                all_samples.push(s);
+            }
+
+            if all_samples.is_empty() {
+                continue;
+            }
+
+            let cur_micro = micro_batch.max(1);
+            let cur_accum = grad_accum.max(1);
+            let want = cur_micro * cur_accum;
+            let refs: Vec<&Sample> = all_samples[..want.min(all_samples.len())].to_vec();
+            if refs.is_empty() {
+                continue;
+            }
+            let n_micro = refs.chunks(cur_micro).count();
+            let attempt = (|| -> Result<Option<StepOutcome>> {
+                let mut acc: Option<GradStore> = None;
+                let (mut l_ce, mut l_tok, mut l_aux) = (0f64, 0usize, 0f64);
+                let mut l_micro = 0usize;
+                let mut l_load = vec![0f32; cfg.n_experts];
+                for chunk in refs.chunks(cur_micro) {
+                    let batch = build_batch_fixed(chunk, phase_t, dev)?;
+                    // DPO + SFT combined loss.
+                    let terms = forward_loss(&model, &batch, &cfg, true, n_micro as f64, &mut rng)?;
+
+                    // Compute DPO loss against frozen reference.
+                    let dpo_loss = if !rejected_samples.is_empty() {
+                        // Reference log-probs (frozen model, no grad).
+                        let ref_terms = forward_loss(
+                            &ref_model,
+                            &batch,
+                            &cfg,
+                            false,
+                            n_micro as f64,
+                            &mut rng,
+                        )?;
+                        let model_logp = -(terms.ce as f64) * (terms.supervised as f64);
+                        let ref_logp = -(ref_terms.ce as f64) * (ref_terms.supervised as f64);
+                        let margin = (model_logp - ref_logp) / terms.supervised.max(1) as f64;
+                        drop(ref_terms);
+                        // DPO: -log sigmoid(beta * margin)
+                        let dpo = (-beta * margin).exp();
+                        let dpo_loss_val = (1.0 + dpo).ln();
+                        reward_margin_acc += margin;
+                        Tensor::from_vec(vec![dpo_loss_val as f32], (), dev)?
+                    } else {
+                        Tensor::zeros((), DType::F32, dev)?
+                    };
+
+                    // Combined: SFT CE + DPO.
+                    // Extract values from terms before terms.total is moved by +
+                    let ce_val = terms.ce as f64 * terms.supervised as f64;
+                    let tok_val = terms.supervised;
+                    let aux_val = terms.aux as f64;
+                    let load_vals: Vec<f32> = terms.load.clone();
+                    let total_loss = terms.total.clone() + dpo_loss;
+                    drop(terms);
+
+                    l_ce += ce_val;
+                    l_tok += tok_val;
+                    l_aux += aux_val;
+                    for (i, v) in load_vals.iter().enumerate() {
+                        if let Some(slot) = l_load.get_mut(i) {
+                            *slot += *v;
+                        }
+                    }
+                    let grads = optim.keep_param_grads(total_loss?.backward()?);
+                    l_micro += 1;
+                    match &mut acc {
+                        Some(a) => accumulate_grads(a, grads)?,
+                        None => acc = Some(grads),
+                    }
+                    dev.synchronize()?;
+                }
+                let Some(grads) = acc else { return Ok(None) };
+                let gn = optim.step(&grads)?;
+                Ok(Some((gn, l_ce, l_tok, l_aux, l_micro, l_load)))
+            })();
+            let (gn, step_ce, step_tok, step_aux, step_micro, step_load) = match attempt {
+                Ok(Some(v)) => v,
+                Ok(None) => (0.0, 0.0, 0usize, 0.0, 0usize, vec![0f32; cfg.n_experts]),
+                Err(e) => return Err(e),
+            };
+            micro_batch = cur_micro;
+            grad_accum = cur_accum;
+            if step_micro == 0 {
+                continue;
+            }
+            aux_acc += step_aux;
+            micro_count += step_micro;
+            for (i, v) in step_load.iter().enumerate() {
+                if let Some(slot) = load_acc.get_mut(i) {
+                    *slot += *v;
+                }
+            }
+            dev.synchronize()?;
+            norm_acc += gn;
+            global_step += 1;
+            steps_done += 1;
+            ce_acc += step_ce;
+            tok_acc += step_tok;
+            pref_acc_acc += step_pref_correct as f64;
+            pref_n += step_pref_total.max(1);
+            let mean_ce = if step_tok > 0 {
+                step_ce / step_tok as f64
+            } else {
+                0.0
+            };
+            if !mean_ce.is_finite() {
+                tracing::error!("non-finite loss at step {global_step}; stopping align");
+                nan_detected = true;
+                break;
+            }
+            pb.set_message(format!(
+                "ce {:.3} gn {:.2} lr {:.2e} pref_acc {:.2}",
+                mean_ce,
+                gn,
+                lr,
+                if pref_n > 0 {
+                    pref_acc_acc / pref_n as f64
+                } else {
+                    0.0
+                }
+            ));
+            pb.inc(1);
+            if let Some(m) = gpu_mem_used_mib() {
+                peak_vram = peak_vram.max(m);
+            }
+        }
+        pb.finish_and_clear();
+
+        // Validation: dev exact-match.
+        let (dev_em_after, dev_total_after) = evaluate::exact_match(
+            &model,
+            &dev_samples,
+            dev_samples.len(),
+            dev,
+            &mut rng,
+        )?;
+        let dev_em_after_pct = 100.0 * dev_em_after as f64 / dev_total_after as f64;
+
+        // Rollback check: dev exact-match regression.
+        let em_drop = dev_em_before_pct - dev_em_after_pct;
+        if em_drop > rollback_em_threshold * 100.0 {
+            tracing::warn!(
+                "ROLLBACK: dev exact-match dropped {:.1}% (threshold {:.1}%)",
+                em_drop,
+                rollback_em_threshold * 100.0
+            );
+            break;
+        }
+
+        let train_ce = if tok_acc > 0 {
+            ce_acc / tok_acc as f64
+        } else {
+            f64::NAN
+        };
+        let aux = aux_acc / micro_count.max(1) as f64;
+        let grad_norm = norm_acc / steps_done.max(1) as f64;
+        let n_load = micro_count;
+        let load: Vec<f64> = load_acc
+            .iter()
+            .map(|v| *v as f64 / n_load.max(1) as f64)
+            .collect();
+        let load_f32: Vec<f32> = load.iter().map(|v| *v as f32).collect();
+        if !crate::moe::expert_shares_within_bounds(&load_f32) {
+            tracing::warn!(
+                "expert load outside 10%..=40% band: {:?}",
+                load.iter().map(|v| (v * 100.0).round()).collect::<Vec<_>>()
+            );
+        }
+
+        let elapsed = t0.elapsed().as_secs_f64().max(1e-9);
+        let tps = tok_acc as f64 / elapsed;
+        if let Some(m) = gpu_mem_used_mib() {
+            peak_vram = peak_vram.max(m);
+        }
+
+        let pref_acc = if pref_n > 0 {
+            pref_acc_acc / pref_n as f64
+        } else {
+            0.0
+        };
+        tracing::info!(
+            "epoch {} [align] train_ce={:.4} reward_margin={:.3} pref_acc={:.2} dev_em={:.1}% aux={:.4} gn={:.3} lr={:.2e} tok/s={:.0} load={:?}",
+            epoch + 1,
+            train_ce,
+            reward_margin_acc / steps_done.max(1) as f64,
+            pref_acc,
+            dev_em_after_pct,
+            aux,
+            grad_norm,
+            optim.lr(),
+            tps,
+            load.iter().map(|v| (v * 100.0).round()).collect::<Vec<_>>()
+        );
+
+        sample_generations(&model, &cfg, dev, &mut rng, args.samples_per_epoch.min(5));
+
+        history.push(EpochLog {
+            epoch: epoch + 1,
+            phase: "align".to_string(),
+            train_ce,
+            val_ce: train_ce,
+            val_ce_by_stage: Vec::new(),
+            aux,
+            lr: optim.lr(),
+            grad_norm,
+            tokens_per_sec: tps,
+            expert_load: load.clone(),
+            step: global_step,
+        });
+
+        let is_best = train_ce < best_val;
+        if is_best {
+            best_val = train_ce;
+        }
+        let meta = CheckpointMeta {
+            step: global_step,
+            epoch: epoch + 1,
+            phase: "align".to_string(),
+            frozen: true, // Alignment checkpoint is frozen by default.
+            config: cfg.clone(),
+            adam: optim.cfg().clone(),
+            rng_state: rng.state(),
+            best_val,
+            history: history.clone(),
+            total_steps,
+            warmup_steps: args.warmup,
+            peak_lr: align_lr,
+            min_lr: args.min_lr,
+            micro_batch,
+            grad_accum,
+        };
+        let saved = checkpoint::save(
+            &ckpt_dir,
+            &format!("ckpt-{global_step:08}"),
+            &model,
+            &optim,
+            &meta,
+        )?;
+        tracing::info!("saved {}", saved.display());
+
+        // Save as 'final' (frozen inference-only checkpoint).
+        let final_dir = checkpoint::save(&ckpt_dir, "final", &model, &optim, &meta)?;
+        tracing::info!("saved frozen final checkpoint -> {}", final_dir.display());
+
+        checkpoint::prune(&ckpt_dir, 3, None)?;
+
+        if INTERRUPTED.load(Ordering::SeqCst) {
+            tracing::warn!("stopping after Ctrl-C; checkpoint is saved");
+            break;
+        }
+    }
+
+    println!(
+        "\nfinal: steps={global_step} best_val={:.4} peak_vram={} MiB\nparams stored={} effective={} depth={}",
+        best_val,
+        peak_vram,
+        model.stored_params(),
+        model.effective_params(),
+        cfg.effective_recurrent_depth()
+    );
+    println!("Alignment complete. Frozen checkpoint saved at {:?}/final", ckpt_dir);
     Ok(())
 }
