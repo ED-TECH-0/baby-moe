@@ -857,7 +857,7 @@ pub fn run_pretrain(
         tracing::info!("auto micro-batch = {micro_batch} (conservative default for pretrain)");
     }
     // Cap batch size for pretrain to avoid OOM on long documents
-    let eff_batch_size = args.batch_size.min(4).max(1);
+    let eff_batch_size = args.batch_size.min(2).max(1);
     if eff_batch_size < args.batch_size {
         tracing::info!("capped batch-size from {} to {} for pretrain stability", args.batch_size, eff_batch_size);
     }
