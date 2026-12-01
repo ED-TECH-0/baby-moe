@@ -258,8 +258,12 @@ struct LateralBonding {
 
 impl LateralBonding {
     fn new(vb: VarBuilder<'_>, cfg: &Config, _dev: &Device) -> Result<Self> {
-        // Start near identity so bonding is a gentle residual at init.
-        let init_w = candle_nn::Init::Const(1.0);
+        // Start near zero so bonding contributes almost nothing at init
+        // (identity-ish would be ideal but Const(1.0) makes every output sum all inputs → NaN).
+        let init_w = candle_nn::Init::Randn {
+            mean: 0.0,
+            stdev: 0.01,
+        };
         let weight = Dense::new_with_init(
             vb.pp("bonding_weight"),
             cfg.d_model,
@@ -597,9 +601,9 @@ impl Model {
             // Cross-loop dense memory: add a summary of all previous loop states.
             // This connects every loop to every previous loop (dense temporal connectivity).
             if self.cfg.cross_loop_memory && !loop_memory.is_empty() {
-                // Stack all previous outputs: [n_prev, b, t, d] → mean → [b, t, d]
+                // Stack all previous outputs: [n_prev, b, t, d] → mean over loops → [b, t, d]
                 let stacked = Tensor::stack(&loop_memory, 0)?;
-                let memory_summary = stacked.mean_all()?;
+                let memory_summary = stacked.mean(0)?;
                 // Broadcast memory_summary [b,t,d] to match h_in
                 h_in = h_in.broadcast_add(&memory_summary)?;
             }
