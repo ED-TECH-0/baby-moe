@@ -1,0 +1,15 @@
+Tom and Lily like to play number games. They have cards with numbers on them. They take turns to pick a card and say the number. If they say the right number, they get a point. If they say the wrong number, they lose a point.
+
+One day, Tom has a clever idea. He picks a card and says, "This is number ten." But he shows Lily a card with number five. Lily thinks Tom is wrong and says, "No, that is number five. You lose a point."
+
+Tom smiles and says, "No, Lily, look again. This is number ten." He turns the card upside down and shows Lily. Now the card looks like number ten. Lily is surprised and says, "Wow, Tom, you are very clever. How did you do that?"
+
+Tom says, "It is easy. Some numbers look the same when you turn them upside down. Like six and nine, or one and one. Do you want to try?"
+
+Lily says, "Yes, I want to try. This is fun." She picks a card and says, "This is number eight." She shows Tom a card with number three. Tom knows Lily's trick and says, "No, Lily, that is number three. You lose a point."
+
+Lily says, "No, Tom, look again. This is number eight." She turns the card sideways and shows Tom. Now the card looks like number eight. Tom is amazed and says, "Wow, Lily, you are very clever too. How did you do that?"
+
+Lily says, "It is easy. Some numbers look the same when you turn them sideways. Like three and eight, or zero and zero. Do you want to play more?"
+
+Tom says, "Yes, I want to play more. This is fun." They play more number games and have a lot of fun. They are both very clever and learn new things.

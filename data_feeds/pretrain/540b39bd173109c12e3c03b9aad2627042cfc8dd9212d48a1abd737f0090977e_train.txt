@@ -1,0 +1,39 @@
+Lily and Ben like to play memory. Memory is a game with cards. The cards have pictures on them. You turn two cards and see if they match. If they match, you keep them. If they do not match, you turn them back. The one who has the most cards at the end wins.
+
+Lily is very good at memory. She remembers where the cards are. Ben is not so good at memory. He forgets where the cards are. He thinks memory is difficult.
+
+One day, they play memory with their mom. Mom shuffles the cards and puts them on the table. Lily and Ben take turns to turn two cards.
+
+Lily turns a card with a cat and a card with a dog. They do not match. She turns them back.
+
+Ben turns a card with a fish and a card with a bird. They do not match. He turns them back.
+
+Mom turns a card with a flower and a card with a flower. They match. She keeps them.
+
+Lily turns a card with a car and a card with a car. They match. She keeps them.
+
+Ben turns a card with a star and a card with a moon. They do not match. He turns them back.
+
+Mom turns a card with a star and a card with a star. They match. She keeps them.
+
+Lily turns a card with a moon and a card with a moon. They match. She keeps them.
+
+Ben turns a card with a cat and a card with a fish. They do not match. He turns them back.
+
+Mom turns a card with a cat and a card with a cat. They match. She keeps them.
+
+Lily turns a card with a dog and a card with a dog. They match. She keeps them.
+
+Ben turns a card with a bird and a card with a fish. They do not match. He turns them back.
+
+Mom turns a card with a bird and a card with a bird. They match. She keeps them.
+
+Lily and Mom have all the cards. Ben has no cards. He is sad.
+
+Mom hugs Ben and says, "Do not be sad, Ben. Memory is difficult. You can practice and get better. You are good at other games. Do you want to play something else?"
+
+Ben nods and smiles. He says, "Yes, Mom. I want to play something else. Can we play tag?"
+
+Lily and Mom say, "Yes, Ben. We can play tag. Tag is fun."
+
+They put the cards away and run outside. They play tag and laugh. They have fun.
