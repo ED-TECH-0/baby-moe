@@ -831,7 +831,7 @@ pub fn run_pretrain(
     let total_steps = steps_per_epoch as u64 * epochs as u64;
 
     // Pre-training is more sensitive than SFT; use a conservative default LR.
-    let pretrain_lr = if args.lr > 1e-4 { 1e-4 } else { args.lr };
+    let pretrain_lr = if args.lr > 1e-5 { 1e-5 } else { args.lr };
     if pretrain_lr != args.lr {
         tracing::warn!(
             "pretrain LR reduced from {:.2e} to {:.2e} for stability",
