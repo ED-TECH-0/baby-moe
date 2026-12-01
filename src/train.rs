@@ -345,7 +345,7 @@ pub fn run(args: TrainArgs) -> Result<()> {
         dev,
         model.stored_params(),
         model.effective_params(),
-        cfg.effective_depth()
+        cfg.effective_recurrent_depth()
     );
     tracing::info!(
         "batch_size={} micro={} accum={} ctx={} total_steps={}",
@@ -656,7 +656,7 @@ pub fn run(args: TrainArgs) -> Result<()> {
         peak_vram,
         model.stored_params(),
         model.effective_params(),
-        cfg.effective_depth()
+        cfg.effective_recurrent_depth()
     );
     Ok(())
 }

@@ -9,9 +9,19 @@ pub struct Config {
     pub n_heads: usize,
     pub n_shared_blocks: usize,
     pub n_loops: usize,
+    /// Number of transformer layers before the recurrent loop.
+    pub prelude_layers: usize,
+    /// Number of transformer layers after the recurrent loop.
+    pub coda_layers: usize,
     pub n_experts: usize,
+    /// Experts that are always active (OpenMythos style).
+    pub n_shared_experts: usize,
     pub top_k: usize,
     pub expert_hidden: usize,
+    /// Use Adaptive Computation Time (halt loops early if converged).
+    pub act_halting: bool,
+    /// Threshold for ACT halting.
+    pub act_epsilon: f32,
     pub ctx: usize,
     pub dropout: f32,
     /// Weight of the Switch-style load-balancing auxiliary loss.
@@ -34,9 +44,14 @@ impl Default for Config {
             n_heads: 8,
             n_shared_blocks: 3,
             n_loops: 4,
+            prelude_layers: 1,
+            coda_layers: 1,
             n_experts: 4,
+            n_shared_experts: 1,
             top_k: 2,
             expert_hidden: 1024,
+            act_halting: true,
+            act_epsilon: 0.01,
             ctx: 512,
             dropout: 0.0,
             aux_coef: 0.01,
@@ -74,15 +89,26 @@ impl Config {
                 self.top_k, self.n_experts
             ));
         }
+        if self.n_shared_experts > self.n_experts {
+            return Err(format!(
+                "n_shared_experts ({}) cannot exceed n_experts ({})",
+                self.n_shared_experts, self.n_experts
+            ));
+        }
         if self.n_loops == 0 || self.n_shared_blocks == 0 {
             return Err("n_loops and n_shared_blocks must be positive".into());
         }
         Ok(())
     }
 
-    /// Effective depth in transformer blocks (shared blocks * loops).
-    pub fn effective_depth(&self) -> usize {
+    /// Effective depth of the shared recurrent block (shared blocks * loops).
+    pub fn effective_recurrent_depth(&self) -> usize {
         self.n_shared_blocks * self.n_loops
+    }
+
+    /// Total transformer-depth equivalent including prelude and coda.
+    pub fn effective_total_depth(&self) -> usize {
+        self.prelude_layers + self.effective_recurrent_depth() + self.coda_layers
     }
 }
 
@@ -94,7 +120,8 @@ mod tests {
     fn defaults_are_valid() {
         let c = Config::default();
         c.validate().expect("default config must validate");
-        assert_eq!(c.effective_depth(), 12);
+        assert_eq!(c.effective_recurrent_depth(), 12);
+        assert_eq!(c.effective_total_depth(), 14);
         assert_eq!(c.head_dim(), 64);
     }
 }

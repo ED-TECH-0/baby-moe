@@ -133,7 +133,7 @@ fn train_one(
         "[{}] stored={} effective depth={}",
         spec.name,
         model.stored_params(),
-        cfg.effective_depth()
+        cfg.effective_recurrent_depth()
     );
 
     let mut ce_w = 0.0f64;
@@ -187,7 +187,7 @@ fn train_one(
         blocks: spec.blocks,
         loops: spec.loops,
         dense: spec.dense,
-        effective_depth: cfg.effective_depth(),
+        effective_depth: cfg.effective_recurrent_depth(),
         stored_params: model.stored_params(),
         effective_params: model.effective_params(),
         train_ce,

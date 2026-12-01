@@ -1,9 +1,12 @@
-//! Top-k mixture-of-experts feed-forward layer.
+//! Top-k mixture-of-experts feed-forward layer with optional shared experts.
 //!
 //! Routing is a learned linear router -> softmax -> top-k -> renormalize.
 //! Selected experts are applied with gather/index-select (not by running every
 //! expert on every token), and outputs are combined with the router weights,
 //! so gradients flow back into the router.
+//!
+//! Shared experts (OpenMythos style) are always active and applied to every
+//! token, providing a stable "base" computation alongside the routed experts.
 
 use candle_core::{DType, Device, Result, Tensor};
 use candle_nn::{ops::softmax, Init, VarBuilder};
@@ -48,35 +51,47 @@ pub struct MoeStats {
     pub aux: Tensor,
 }
 
-/// A top-k MoE feed-forward layer.
+/// A top-k MoE feed-forward layer with optional shared experts.
 #[derive(Debug, Clone)]
 pub struct MoeLayer {
     router: Dense,
-    experts: Vec<Expert>,
-    n_experts: usize,
+    routed_experts: Vec<Expert>,
+    shared_experts: Vec<Expert>,
+    n_routed: usize,
+    n_shared: usize,
     top_k: usize,
     d_model: usize,
 }
 
 impl MoeLayer {
-    /// Create a router plus `n_experts` SwiGLU experts. `residual_scale` should
-    /// be `1/sqrt(2 * n_blocks * n_loops)`.
+    /// Create a router plus routed and shared SwiGLU experts.
     pub fn new(vb: VarBuilder<'_>, cfg: &Config, residual_scale: f64) -> Result<Self> {
+        let n_routed = cfg.n_experts.saturating_sub(cfg.n_shared_experts);
+        let n_shared = cfg.n_shared_experts;
         let xavier = (2.0 / (cfg.d_model + cfg.n_experts) as f64).sqrt();
         let router = Dense::new_with_init(
             vb.pp("router"),
             cfg.d_model,
-            cfg.n_experts,
+            cfg.n_experts.max(1),
             Init::Randn {
                 mean: 0.0,
                 stdev: xavier,
             },
             true,
         )?;
-        let mut experts = Vec::with_capacity(cfg.n_experts);
-        for i in 0..cfg.n_experts {
-            experts.push(Expert::new(
-                vb.pp(format!("experts.{i}")),
+        let mut routed_experts = Vec::with_capacity(n_routed);
+        for i in 0..n_routed {
+            routed_experts.push(Expert::new(
+                vb.pp(format!("routed.{i}")),
+                cfg.d_model,
+                cfg.expert_hidden,
+                0.02 * residual_scale,
+            )?);
+        }
+        let mut shared_experts = Vec::with_capacity(n_shared);
+        for i in 0..n_shared {
+            shared_experts.push(Expert::new(
+                vb.pp(format!("shared.{i}")),
                 cfg.d_model,
                 cfg.expert_hidden,
                 0.02 * residual_scale,
@@ -84,8 +99,10 @@ impl MoeLayer {
         }
         Ok(Self {
             router,
-            experts,
-            n_experts: cfg.n_experts,
+            routed_experts,
+            shared_experts,
+            n_routed,
+            n_shared,
             top_k: cfg.top_k,
             d_model: cfg.d_model,
         })
@@ -112,9 +129,10 @@ impl MoeLayer {
 
         // top-k without a dedicated topk kernel: descending sort then narrow.
         let (sorted, sorted_idx) = probs.sort_last_dim(false)?;
-        let vals = sorted.narrow(1, 0, self.top_k)?.contiguous()?;
+        let k = self.top_k.min(self.n_routed.max(1));
+        let vals = sorted.narrow(1, 0, k)?.contiguous()?;
         let idx = sorted_idx
-            .narrow(1, 0, self.top_k)?
+            .narrow(1, 0, k)?
             .contiguous()?
             .to_dtype(DType::U32)?;
         let denom = vals.sum_keepdim(1)?;
@@ -123,8 +141,8 @@ impl MoeLayer {
         let ids_host: Vec<Vec<u32>> = idx.to_vec2()?;
         let valid_host: Vec<f32> = valid_f.to_vec1()?;
 
-        // per-expert assignment counts (only over real tokens)
-        let mut counts = vec![0f32; self.n_experts];
+        // per-expert assignment counts (only over real tokens, routed only)
+        let mut counts = vec![0f32; self.n_routed];
         for (row, ids) in ids_host.iter().enumerate() {
             if valid_host.get(row).copied().unwrap_or(0.0) == 0.0 {
                 continue;
@@ -135,38 +153,55 @@ impl MoeLayer {
                 }
             }
         }
-        let assignments = n_valid * self.top_k as f64;
-        let load: Vec<f32> = counts.iter().map(|c| (*c as f64 / assignments) as f32).collect();
+        let assignments = n_valid * k as f64;
+        let load: Vec<f32> = counts
+            .iter()
+            .map(|c| (*c as f64 / assignments.max(1.0)) as f32)
+            .collect();
 
-        // Switch aux: n * sum_i f_i * P_i where f_i is the share of all top-k
-        // selections (sums to 1) and P_i the mean full-softmax probability.
-        // A perfectly balanced router gives n * sum_i (1/n)(1/n) = 1.0.
-        let mut mean_probs = Vec::with_capacity(self.n_experts);
-        let mut load_share = Vec::with_capacity(self.n_experts);
+        // Switch aux: n_routed * sum_i f_i * P_i where f_i is the share of all
+        // top-k selections (sums to 1) and P_i the mean full-softmax probability.
+        let mut mean_probs = Vec::with_capacity(self.n_routed);
+        let mut load_share = Vec::with_capacity(self.n_routed);
         for (e, count) in counts.iter().enumerate() {
+            if self.n_routed == 0 {
+                break;
+            }
             let col = probs.narrow(1, e, 1)?.squeeze(1)?;
             let p = col
                 .mul(&valid_f)?
                 .sum_all()?
                 .affine(1.0 / n_valid, 0.0)?;
             mean_probs.push(p);
-            load_share.push((*count as f64 / assignments) as f32);
+            load_share.push((*count as f64 / assignments.max(1.0)) as f32);
         }
-        let aux = switch_aux_loss(self.n_experts, &load_share, &mean_probs, dev)?;
+        let aux = if self.n_routed > 0 {
+            switch_aux_loss(self.n_routed, &load_share, &mean_probs, dev)?
+        } else {
+            Tensor::zeros((), DType::F32, dev)?
+        };
 
-        // Dispatch: gather rows per expert, run the expert, weighted scatter-add.
-        // The weights stay in the autograd graph (index_select of `weights`),
-        // so the router gets gradient through the mixture, not only via aux.
-        let w_flat = weights.flatten_all()?; // [bt * top_k], f32
+        // Shared experts: always applied to every token.
         let mut out = Tensor::zeros((bt, d), x.dtype(), dev)?;
-        for e in 0..self.n_experts {
+        for e in 0..self.n_shared {
+            let y = self.shared_experts[e].forward(&xf)?;
+            out = out.broadcast_add(&y)?;
+        }
+        // Scale shared experts by 1/n_shared to keep magnitude stable.
+        if self.n_shared > 0 {
+            out = out.affine(1.0 / self.n_shared as f64, 0.0)?;
+        }
+
+        // Routed experts: dispatch via gather/scatter.
+        let w_flat = weights.flatten_all()?; // [bt * k], f32
+        for e in 0..self.n_routed {
             let mut rows: Vec<u32> = Vec::new();
             let mut flat_slots: Vec<u32> = Vec::new();
             for (row, ids) in ids_host.iter().enumerate() {
                 for (slot, &id) in ids.iter().enumerate() {
                     if id as usize == e {
                         rows.push(row as u32);
-                        flat_slots.push((row * self.top_k + slot) as u32);
+                        flat_slots.push((row * k + slot) as u32);
                     }
                 }
             }
@@ -176,7 +211,7 @@ impl MoeLayer {
             let n = rows.len();
             let rows_t = Tensor::from_vec(rows, (n,), dev)?;
             let sel = xf.index_select(&rows_t, 0)?;
-            let y = self.experts[e].forward(&sel)?;
+            let y = self.routed_experts[e].forward(&sel)?;
             let slot_t = Tensor::from_vec(flat_slots, (n,), dev)?;
             let w_sel = w_flat.index_select(&slot_t, 0)?;
             let w_t = w_sel.to_dtype(x.dtype())?.unsqueeze(1)?;
@@ -192,6 +227,16 @@ impl MoeLayer {
                 aux,
             },
         ))
+    }
+
+    /// Number of routed experts.
+    pub fn n_routed(&self) -> usize {
+        self.n_routed
+    }
+
+    /// Number of shared experts.
+    pub fn n_shared(&self) -> usize {
+        self.n_shared
     }
 }
 
@@ -212,6 +257,7 @@ pub fn expert_shares_within_bounds(load: &[f32]) -> bool {
             .all(|s| (MIN_EXPERT_SHARE..=MAX_EXPERT_SHARE).contains(s)),
     }
 }
+
 
 /// Switch-style load-balancing loss: `n * sum_i f_i * P_i`.
 ///
