@@ -293,7 +293,8 @@ impl LateralBonding {
             .affine(1.0, 1.0)?
             .recip()?; // per-neuron gate in (0,1)
         let bonded = mixed.broadcast_mul(&g)?; // gated mixing
-        let out = x.broadcast_add(&bonded.affine(self.strength, 0.0)?)?;
+        let scale = Tensor::new(self.strength, x.device())?.to_dtype(x.dtype())?;
+        let out = x.broadcast_add(&bonded.broadcast_mul(&scale)?)?;
         Ok(out)
     }
 }
@@ -574,7 +575,11 @@ impl Model {
         let mut loop_memory: Vec<Tensor> = Vec::with_capacity(self.cfg.n_loops);
 
         // A = -exp(log_A): negative diagonal, spectral radius < 1 by construction.
-        let a_diag = self.loop_a_log.exp()?.neg()?;
+        let a_diag = self
+            .loop_a_log
+            .exp()?
+            .neg()?
+            .to_dtype(self.compute)?;
         let b_mat = self.loop_b.to_dtype(self.compute)?;
 
         // ACT halting state: per-token "still running" mask.
