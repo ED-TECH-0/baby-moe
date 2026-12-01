@@ -840,7 +840,14 @@ pub fn run_pretrain(
     }
 
     let mut peak_vram = gpu_mem_used_mib().unwrap_or(0);
-    let phase_t = cfg.ctx;
+    // Pretrain uses a smaller ctx by default to fit on 8 GB cards.
+    // Use --ctx to override (e.g. --ctx 256).
+    let phase_t = if cfg.ctx > 256 {
+        tracing::warn!("pretrain: reducing ctx from {} to 256 for 8 GB GPU compatibility", cfg.ctx);
+        256
+    } else {
+        cfg.ctx
+    };
     let mut nan_detected = false;
 
     // Auto micro-batch for pretrain: start conservative since we don't know
