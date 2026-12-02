@@ -156,3 +156,52 @@ pub fn resolve(dir: &Path, explicit: Option<&Path>) -> Result<PathBuf> {
         None => latest(dir).with_context(|| format!("no checkpoints in {}", dir.display())),
     }
 }
+
+/// Resolve a checkpoint for inference: an explicit path, else `<dir>/final`
+/// (written by the alignment phase), else the newest numbered checkpoint.
+pub fn resolve_final(dir: &Path, explicit: Option<&Path>) -> Result<PathBuf> {
+    if let Some(p) = explicit {
+        return resolve(dir, Some(p));
+    }
+    let final_dir = dir.join("final");
+    if final_dir.join("meta.json").is_file() {
+        return Ok(final_dir);
+    }
+    latest(dir).with_context(|| {
+        format!(
+            "no checkpoints in {} (looked for ./final and ckpt-*)",
+            dir.display()
+        )
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn resolve_final_prefers_final_then_latest() {
+        let root = std::env::temp_dir().join(format!("agan-resolve-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("ckpt-00000010")).unwrap();
+        fs::create_dir_all(root.join("ckpt-00000020")).unwrap();
+
+        // No `final` yet: the newest numbered checkpoint is used.
+        assert_eq!(
+            resolve_final(&root, None).unwrap(),
+            root.join("ckpt-00000020")
+        );
+
+        // A finished alignment run writes `final`; chat must prefer it.
+        fs::create_dir_all(root.join("final")).unwrap();
+        fs::write(root.join("final").join("meta.json"), "{}").unwrap();
+        assert_eq!(resolve_final(&root, None).unwrap(), root.join("final"));
+
+        // An explicit --checkpoint still overrides everything.
+        let explicit = root.join("ckpt-00000010");
+        assert_eq!(resolve_final(&root, Some(&explicit)).unwrap(), explicit);
+
+        fs::remove_dir_all(&root).unwrap();
+    }
+}

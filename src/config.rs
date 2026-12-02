@@ -56,8 +56,8 @@ impl Default for Config {
             n_heads: 8,
             n_shared_blocks: 3,
             n_loops: 4,
-            prelude_layers: 1,
-            coda_layers: 1,
+            prelude_layers: 6,
+            coda_layers: 6,
             n_experts: 4,
             n_shared_experts: 1,
             top_k: 2,
@@ -144,7 +144,8 @@ mod tests {
         let c = Config::default();
         c.validate().expect("default config must validate");
         assert_eq!(c.effective_recurrent_depth(), 12);
-        assert_eq!(c.effective_total_depth(), 14);
+        assert_eq!(c.effective_total_depth(), 24);
+        assert_eq!(c.prelude_layers + c.coda_layers, 12);
         assert_eq!(c.head_dim(), 64);
     }
 }

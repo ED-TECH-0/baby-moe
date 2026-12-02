@@ -1,0 +1,15 @@
+Addition means putting two groups of items together to make a bigger group. You write the numbers next to each other and count how many items are there in total. The final number you get is called the sum.
+
+Addition is the process of combining two or more numbers to find their total sum. For example, if you have three apples and your friend gives you two more, adding them together means you now have five apples in all.
+
+Subtraction is the process of taking away one number from another to find the difference. You start with a total amount and remove a specific part to see what remains. For example, if you have five apples and take away two, you are left with three.
+
+Subtraction is the process of taking away a smaller number from a larger number to find the difference. Think of it like having ten apples and giving three to a friend, which leaves you with seven apples.
+
+Multiplication means adding the same number over and over again. For example, 2 times 3 is the same as adding 2 three times. This makes repeated addition much faster to do.
+
+Multiplication means adding the same number over and over again. For example, buying three boxes of apples that each have four apples inside is the same as adding four plus four plus four, which equals twelve apples.
+
+Division is the opposite of multiplication. It means sharing a total amount into equal groups or finding how many times one number fits into another. You can think of it as splitting something evenly among people.
+
+Division is the process of splitting a total amount into an equal number of groups. For example, if you have 10 apples and want to share them equally among 2 friends, you divide the 10 by 2 to give each friend 5 apples.

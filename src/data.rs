@@ -188,13 +188,27 @@ pub fn stage_path(root: &Path, stage: u8) -> PathBuf {
 }
 
 /// Load and encode one stage from disk.
+///
+/// Besides `stageN_*.txt`, stages 1 and 2 also read an optional
+/// `stageN_distill.txt` produced by `data_feeds/fetch_distill.py`. Stage 3 is
+/// deliberately excluded: the locked dev/test split must stay comparable.
 pub fn load_stage(root: &Path, stage: u8, cfg: &Config) -> Result<StageData> {
     let path = stage_path(root, stage);
     let text = std::fs::read_to_string(&path)
         .with_context(|| format!("reading {}", path.display()))?;
+    let mut sources = vec![text];
+    if stage != 3 {
+        let extra = root.join(format!("stage{stage}_distill.txt"));
+        if extra.exists() {
+            let extra_text = std::fs::read_to_string(&extra)
+                .with_context(|| format!("reading {}", extra.display()))?;
+            sources.push(extra_text);
+        }
+    }
     let tok = ByteTokenizer::new();
-    let samples: Vec<Sample> = text
-        .split("\n\n")
+    let samples: Vec<Sample> = sources
+        .iter()
+        .flat_map(|t| t.split("\n\n"))
         .map(str::trim)
         .filter(|b| !b.is_empty())
         .map(|b| Sample::encode(b, &tok, cfg.mask_user_tokens))

@@ -223,7 +223,7 @@ fn pick_device() -> Result<Device> {
 
 fn run_chat(args: &ChatCli) -> Result<()> {
     let dev = pick_device()?;
-    let path = checkpoint::resolve(&args.checkpoint_dir, args.checkpoint.as_deref())?;
+    let path = checkpoint::resolve_final(&args.checkpoint_dir, args.checkpoint.as_deref())?;
     let loaded = checkpoint::load(&path, &dev)?;
     let cfg = loaded.model.config().clone();
     tracing::info!(

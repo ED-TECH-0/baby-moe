@@ -69,10 +69,15 @@ impl MoeLayer {
         let n_routed = cfg.n_experts.saturating_sub(cfg.n_shared_experts);
         let n_shared = cfg.n_shared_experts;
         let xavier = (2.0 / (cfg.d_model + cfg.n_experts) as f64).sqrt();
+        // The router only ever chooses among routed experts. Sizing it to
+        // `n_experts` left a phantom 4th choice that had no expert behind it:
+        // ~20% of top-k slots went nowhere and the real load shares never
+        // summed to one. `max(1)` keeps the tensor valid for the all-shared
+        // case, where routing is skipped by the `n_routed == 0` guards.
         let router = Dense::new_with_init(
             vb.pp("router"),
             cfg.d_model,
-            cfg.n_experts.max(1),
+            n_routed.max(1),
             Init::Randn {
                 mean: 0.0,
                 stdev: xavier,
@@ -281,6 +286,35 @@ mod tests {
 
     /// Correction #1: with `f_i` as a share, a balanced router yields 1.0.
     /// (The original spec said `n_experts`; the correction overrides it.)
+    /// The router must only choose among routed experts: a phantom extra
+    /// logit (router sized to `n_experts`) dropped ~20% of top-k slots and
+    /// made the reported load shares never sum to one.
+    #[test]
+    fn router_only_chooses_routed_experts() {
+        let dev = Device::Cpu;
+        let mut cfg = Config::default();
+        cfg.d_model = 32;
+        cfg.n_heads = 2;
+        cfg.expert_hidden = 16;
+        cfg.n_experts = 4;
+        cfg.n_shared_experts = 1;
+        cfg.top_k = 2;
+        let vb = VarBuilder::zeros(DType::F32, &dev);
+        let layer = MoeLayer::new(vb, &cfg, 1.0).expect("layer");
+        let x = Tensor::randn(0f32, 1.0, (2, 8, 32), &dev).expect("x");
+        let valid = Tensor::ones((2, 8), DType::F32, &dev).expect("valid");
+        let (_out, stats) = layer.forward(&x, &valid).expect("forward");
+
+        assert_eq!(stats.load.len(), 3, "load must cover routed experts only");
+        let sum: f32 = stats.load.iter().sum();
+        assert!((sum - 1.0).abs() < 1e-3, "load shares must sum to 1, got {sum}");
+        for ids in &stats.topk {
+            for &id in ids {
+                assert!((id as usize) < 3, "router selected phantom expert {id}");
+            }
+        }
+    }
+
     #[test]
     fn aux_equals_one_when_balanced() {
         let dev = Device::Cpu;

@@ -201,7 +201,7 @@ pub fn eval_samples(
     let mut tok = 0usize;
     let mut aux_sum = 0.0f64;
     let mut n_batches = 0usize;
-    let mut load = vec![0f32; cfg.n_experts];
+    let mut load = vec![0f32; cfg.n_experts.saturating_sub(cfg.n_shared_experts)];
     for chunk in samples.chunks(batch_size.max(1)) {
         let refs: Vec<&Sample> = chunk.iter().collect();
         let batch = crate::data::build_batch_fixed(&refs, seq_len, dev)?;
@@ -406,7 +406,7 @@ pub fn run(args: TrainArgs) -> Result<()> {
                 .unwrap_or_else(|_| ProgressStyle::default_bar()),
             );
             let (mut ce_acc, mut aux_acc, mut tok_acc, mut load_acc) =
-                (0f64, 0f64, 0usize, vec![0f32; cfg.n_experts]);
+                (0f64, 0f64, 0usize, vec![0f32; cfg.n_experts.saturating_sub(cfg.n_shared_experts)]);
             let mut norm_acc = 0f64;
             let mut steps_done = 0usize;
             let mut micro_count = 0usize;
@@ -433,7 +433,7 @@ pub fn run(args: TrainArgs) -> Result<()> {
                     let want = cur_micro * cur_accum;
                     let refs = mixer.sample_refs(want, &mut rng);
                     if refs.is_empty() {
-                        break (0.0, 0.0, 0usize, 0.0, 0usize, vec![0f32; cfg.n_experts]);
+                        break (0.0, 0.0, 0usize, 0.0, 0usize, vec![0f32; cfg.n_experts.saturating_sub(cfg.n_shared_experts)]);
                     }
                     let n_micro = refs.chunks(cur_micro).count();
                     // Everything from batch assembly through the optimizer step
@@ -442,7 +442,7 @@ pub fn run(args: TrainArgs) -> Result<()> {
                         let mut acc: Option<GradStore> = None;
                         let (mut l_ce, mut l_tok, mut l_aux) = (0f64, 0usize, 0f64);
                         let mut l_micro = 0usize;
-                        let mut l_load = vec![0f32; cfg.n_experts];
+                        let mut l_load = vec![0f32; cfg.n_experts.saturating_sub(cfg.n_shared_experts)];
                         for chunk in refs.chunks(cur_micro) {
                             let c: Vec<&Sample> = chunk.to_vec();
                             let batch = crate::data::build_batch_fixed(&c, phase_t, &dev)?;
@@ -475,7 +475,7 @@ pub fn run(args: TrainArgs) -> Result<()> {
                     })();
                     match attempt {
                         Ok(Some(v)) => break v,
-                        Ok(None) => break (0.0, 0.0, 0usize, 0.0, 0usize, vec![0f32; cfg.n_experts]),
+                        Ok(None) => break (0.0, 0.0, 0usize, 0.0, 0usize, vec![0f32; cfg.n_experts.saturating_sub(cfg.n_shared_experts)]),
                         Err(e) => {
                             if oom_like(&e) && cur_micro > 1 {
                                 tracing::warn!(
@@ -857,7 +857,7 @@ pub fn run_pretrain(
         tracing::info!("auto micro-batch = {micro_batch} (conservative default for pretrain)");
     }
     // Cap batch size for pretrain to avoid OOM on long documents
-    let eff_batch_size = args.batch_size.min(2).max(1);
+    let eff_batch_size = args.batch_size.clamp(1, 2);
     if eff_batch_size < args.batch_size {
         tracing::info!("capped batch-size from {} to {} for pretrain stability", args.batch_size, eff_batch_size);
     }
@@ -880,7 +880,7 @@ pub fn run_pretrain(
             .unwrap_or_else(|_| ProgressStyle::default_bar()),
         );
         let (mut ce_acc, mut aux_acc, mut tok_acc, mut load_acc) =
-            (0f64, 0f64, 0usize, vec![0f32; cfg.n_experts]);
+            (0f64, 0f64, 0usize, vec![0f32; cfg.n_experts.saturating_sub(cfg.n_shared_experts)]);
         let mut norm_acc = 0f64;
         let mut steps_done = 0usize;
         let mut micro_count = 0usize;
@@ -904,7 +904,7 @@ pub fn run_pretrain(
                 let want = cur_micro * cur_accum;
                 let samples: Vec<Sample> = mixer.sample_windows(want)?;
                 if samples.is_empty() {
-                    break (0.0, 0.0, 0usize, 0.0, 0usize, vec![0f32; cfg.n_experts]);
+                    break (0.0, 0.0, 0usize, 0.0, 0usize, vec![0f32; cfg.n_experts.saturating_sub(cfg.n_shared_experts)]);
                 }
                 let refs: Vec<&Sample> = samples.iter().collect();
                 let n_micro = refs.chunks(cur_micro).count();
@@ -912,7 +912,7 @@ pub fn run_pretrain(
                     let mut acc: Option<GradStore> = None;
                     let (mut l_ce, mut l_tok, mut l_aux) = (0f64, 0usize, 0f64);
                     let mut l_micro = 0usize;
-                    let mut l_load = vec![0f32; cfg.n_experts];
+                    let mut l_load = vec![0f32; cfg.n_experts.saturating_sub(cfg.n_shared_experts)];
                     for chunk in refs.chunks(cur_micro) {
                         let batch = build_batch_fixed(chunk, phase_t, dev)?;
                         let terms =
@@ -940,7 +940,7 @@ pub fn run_pretrain(
                 })();
                 match attempt {
                     Ok(Some(v)) => break v,
-                    Ok(None) => break (0.0, 0.0, 0usize, 0.0, 0usize, vec![0f32; cfg.n_experts]),
+                    Ok(None) => break (0.0, 0.0, 0usize, 0.0, 0usize, vec![0f32; cfg.n_experts.saturating_sub(cfg.n_shared_experts)]),
                     Err(e) => {
                         if oom_like(&e) && cur_micro > 1 {
                             tracing::warn!(
@@ -1246,7 +1246,7 @@ pub fn run_sft(args: &TrainArgs, dev: &Device) -> Result<()> {
             .unwrap_or_else(|_| ProgressStyle::default_bar()),
         );
         let (mut ce_acc, mut aux_acc, mut tok_acc, mut load_acc) =
-            (0f64, 0f64, 0usize, vec![0f32; cfg.n_experts]);
+            (0f64, 0f64, 0usize, vec![0f32; cfg.n_experts.saturating_sub(cfg.n_shared_experts)]);
         let mut norm_acc = 0f64;
         let mut steps_done = 0usize;
         let mut micro_count = 0usize;
@@ -1295,13 +1295,13 @@ pub fn run_sft(args: &TrainArgs, dev: &Device) -> Result<()> {
             let want = cur_micro * cur_accum;
             let refs: Vec<&Sample> = all_refs[..want.min(all_refs.len())].to_vec();
             let (gn, step_ce, step_tok, step_aux, step_micro, step_load) = if refs.is_empty() {
-                (0.0, 0.0, 0usize, 0.0, 0usize, vec![0f32; cfg.n_experts])
+                (0.0, 0.0, 0usize, 0.0, 0usize, vec![0f32; cfg.n_experts.saturating_sub(cfg.n_shared_experts)])
             } else {
                 let attempt = (|| -> Result<Option<StepOutcome>> {
                     let mut acc: Option<GradStore> = None;
                     let (mut l_ce, mut l_tok, mut l_aux) = (0f64, 0usize, 0f64);
                     let mut l_micro = 0usize;
-                    let mut l_load = vec![0f32; cfg.n_experts];
+                    let mut l_load = vec![0f32; cfg.n_experts.saturating_sub(cfg.n_shared_experts)];
                     let n_micro = refs.len() / cur_micro;
                     for chunk in refs.chunks(cur_micro) {
                         let batch = build_batch_fixed(chunk, phase_t, dev)?;
@@ -1330,7 +1330,7 @@ pub fn run_sft(args: &TrainArgs, dev: &Device) -> Result<()> {
                 })();
                 match attempt {
                     Ok(Some(v)) => v,
-                    Ok(None) => (0.0, 0.0, 0usize, 0.0, 0usize, vec![0f32; cfg.n_experts]),
+                    Ok(None) => (0.0, 0.0, 0usize, 0.0, 0usize, vec![0f32; cfg.n_experts.saturating_sub(cfg.n_shared_experts)]),
                     Err(e) => return Err(e),
                 }
             };
@@ -1648,7 +1648,7 @@ pub fn run_align(args: &TrainArgs, dev: &Device) -> Result<()> {
             .unwrap_or_else(|_| ProgressStyle::default_bar()),
         );
         let (mut ce_acc, mut aux_acc, mut tok_acc, mut load_acc) =
-            (0f64, 0f64, 0usize, vec![0f32; cfg.n_experts]);
+            (0f64, 0f64, 0usize, vec![0f32; cfg.n_experts.saturating_sub(cfg.n_shared_experts)]);
         let mut norm_acc = 0f64;
         let mut steps_done = 0usize;
         let mut micro_count = 0usize;
@@ -1816,7 +1816,7 @@ pub fn run_align(args: &TrainArgs, dev: &Device) -> Result<()> {
                 let mut acc: Option<GradStore> = None;
                 let (mut l_ce, mut l_tok, mut l_aux) = (0f64, 0usize, 0f64);
                 let mut l_micro = 0usize;
-                let mut l_load = vec![0f32; cfg.n_experts];
+                let mut l_load = vec![0f32; cfg.n_experts.saturating_sub(cfg.n_shared_experts)];
                 for chunk in refs.chunks(cur_micro) {
                     let batch = build_batch_fixed(chunk, phase_t, dev)?;
                     // DPO + SFT combined loss.
@@ -1877,7 +1877,7 @@ pub fn run_align(args: &TrainArgs, dev: &Device) -> Result<()> {
             })();
             let (gn, step_ce, step_tok, step_aux, step_micro, step_load) = match attempt {
                 Ok(Some(v)) => v,
-                Ok(None) => (0.0, 0.0, 0usize, 0.0, 0usize, vec![0f32; cfg.n_experts]),
+                Ok(None) => (0.0, 0.0, 0usize, 0.0, 0usize, vec![0f32; cfg.n_experts.saturating_sub(cfg.n_shared_experts)]),
                 Err(e) => return Err(e),
             };
             micro_batch = cur_micro;

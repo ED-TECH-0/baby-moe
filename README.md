@@ -5,12 +5,23 @@ A small decoder-only Transformer written from scratch in Rust with
 no Python ML framework, and no external tokenizer files. What makes it a bit
 unusual is the architecture:
 
-- **Looped blocks**: three shared decoder blocks are applied four times. Each
-  loop adds a learned loop-step embedding `E_loop[i]`, applies an optional
-  per-loop RMSNorm, and re-injects the original token embedding through a
-  learned sigmoid gate (`h = h + g * x0`).
+- **OpenMythos depth**: a 6-layer *prelude* encodes the input once, a **recurrent
+  block** (three shared decoder blocks applied four times) does the reasoning,
+  and a 6-layer *coda* refines the result. That is 24 effective layers from 24
+  unique blocks plus the loop reuse, with an LTI-stable injection
+  `h_{t+1} = A·h_t + B·e + Transformer(h_t)` (`A = -exp(log_A)`, spectral radius
+  below one) so repeated loops cannot blow up.
+- **Looped blocks**: each loop adds a learned loop-step embedding `E_loop[i]`,
+  applies an optional per-loop RMSNorm, and re-injects the original token
+  embedding through a learned sigmoid gate (`h = h + g * x0`). A cross-loop
+  dense memory lets every iteration read all previous loop states, and a
+  lateral-bonding matrix mixes neurons inside each block.
 - **Mixture of experts**: every block's FFN is a top-2 router over four SwiGLU
-  experts (gather/index-select dispatch, renormalized top-2 weights).
+  experts (one always-on shared expert, three routed; gather/index-select
+  dispatch, renormalized top-2 weights). The router only scores routed experts,
+  so reported load shares always sum to one.
+- **Adaptive computation**: ACT halting logits can end the loop early per token
+  once the state stops changing.
 - **Byte tokenizer**: vocabulary 257 (256 bytes + EOS/PAD), so any byte
   sequence, including future non-ASCII languages, can be encoded without
   changing the code.

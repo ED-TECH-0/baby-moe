@@ -86,21 +86,40 @@ impl BabyLoopedMoeNetwork {
     }
 
     /// One optimizer step on a batch of `User: ...\nAI: ...` strings.
-    fn train_batch(&self, py: Python<'_>, samples: Vec<String>) -> PyResult<f32> {
+    ///
+    /// `phase` is optional metadata describing the recipe this step belongs to
+    /// (`pretrain`, `sft` or `align`); it defaults to the phase held by the
+    /// loaded config.
+    #[pyo3(signature = (samples, phase = None))]
+    fn train_batch(
+        &self,
+        py: Python<'_>,
+        samples: Vec<String>,
+        phase: Option<String>,
+    ) -> PyResult<f32> {
         py.detach(|| {
             let mut guard = self.inner.lock().map_err(py_err)?;
             let inner = guard.as_mut().ok_or_else(|| py_err("network is closed"))?;
+            let mut cfg = inner.cfg.clone();
+            if let Some(p) = phase.as_deref() {
+                if !matches!(p, "pretrain" | "sft" | "align") {
+                    return Err(py_err(format!(
+                        "unknown phase {p:?}; expected pretrain, sft or align"
+                    )));
+                }
+                cfg.phase = p.to_string();
+            }
             let tok = crate::tokenizer::ByteTokenizer::new();
             let encoded: Vec<Sample> = samples
                 .iter()
-                .map(|s| Sample::encode(s.trim(), &tok, inner.cfg.mask_user_tokens))
+                .map(|s| Sample::encode(s.trim(), &tok, cfg.mask_user_tokens))
                 .collect();
             let refs: Vec<&Sample> = encoded.iter().collect();
-            let batch = build_batch(&refs, inner.cfg.ctx, &inner.dev).map_err(py_err)?;
+            let batch = build_batch(&refs, cfg.ctx, &inner.dev).map_err(py_err)?;
             let terms = forward_loss(
                 &inner.model,
                 &batch,
-                &inner.cfg,
+                &cfg,
                 true,
                 1.0,
                 &mut inner.rng,
