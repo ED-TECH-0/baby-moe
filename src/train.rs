@@ -1794,14 +1794,19 @@ pub fn run_align(args: &TrainArgs, dev: &Device) -> Result<()> {
                         step_pref_total += 1;
                     }
                     _ => {
-                        // No usable preference pair this prompt; use best as SFT.
-                        if let Some((best_text, _, _)) = candidates.first() {
-                            let best_text = best_text.clone();
-                            chosen_samples.push(Sample::encode(
-                                &best_text,
-                                &crate::tokenizer::ByteTokenizer::new(),
-                                true,
-                            ));
+                        // No usable preference pair. Only fall back to SFT on the
+                        // best candidate when it is actually verified-correct (the
+                        // all-correct case, where there is nothing to reject).
+                        // Otherwise the prompt is dropped: training on a wrong
+                        // answer would teach the model to be confidently wrong.
+                        if let Some((best_text, _, verdict)) = candidates.first() {
+                            if *verdict == verify::Verdict::Correct {
+                                chosen_samples.push(Sample::encode(
+                                    best_text,
+                                    &crate::tokenizer::ByteTokenizer::new(),
+                                    true,
+                                ));
+                            }
                         }
                     }
                 }
