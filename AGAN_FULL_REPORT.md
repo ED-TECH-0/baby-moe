@@ -10,7 +10,7 @@
 
 ## 1. Executive Summary
 
-Agan is a **from-scratch decoder-only Transformer** written in **Rust** using the **Candle** framework (no PyTorch, no pretrained weights). It uses the **OpenMythos Recurrent-Depth Transformer (RDT)** architecture: a Prelude encoder, a looped Recurrent Block with LTI-stable input injection, and a Coda decoder. This gives the effective depth of a much deeper model while storing only ~22M parameters.
+Agan is a **from-scratch decoder-only Transformer** written in **Rust** using the **Candle** framework (no PyTorch, no pretrained weights). It uses the **OpenMythos Recurrent-Depth Transformer (RDT)** architecture: a 6-layer Prelude encoder, a looped 3-block Recurrent core with LTI-stable input injection, and a 6-layer Coda decoder. The 10 extra unique layers bring the effective depth to **24** while storing **118.7M** parameters (189.7M with the recurrent core unrolled four times).
 
 It trains on a 3-stage curriculum (chat → logic → arithmetic) with data fetched from verified internet sources, and can optionally generate its own practice problems via the evolve loop, verified by a deterministic solver, with rollback if validation regresses.
 
@@ -26,13 +26,13 @@ It trains on a 3-stage curriculum (chat → logic → arithmetic) with data fetc
 ├─────────────────────────────────────────────────────────────────┤
 │  Input (bytes) → Embedding → Prelude → Recurrent → Coda → Output │
 │                                                                   │
-│  Prelude (1 layer):                                             │
+│  Prelude (6 layers):                                            │
 │  ┌─────────────────────────────────────────────────────────┐   │
 │  │ Pre-LN RMSNorm → Causal MHA (RoPE) → Pre-LN RMSNorm →   │   │
 │  │ MoE (routed + shared experts, SwiGLU)                   │   │
 │  └─────────────────────────────────────────────────────────┘   │
 │                                                                   │
-│  Recurrent Block (3 shared blocks × 4 loops = 12 effective):   │
+│  Recurrent core (3 shared blocks × 4 loops = 12 effective):    │
 │  ┌─────────────────────────────────────────────────────────┐   │
 │  │ h_{t+1} = A·h_t + B·e + Transformer(h_t)                │   │
 │  │   A = -exp(log_A) (negative diagonal, |λ| < 1)           │   │
@@ -42,7 +42,7 @@ It trains on a 3-stage curriculum (chat → logic → arithmetic) with data fetc
 │  │   ACT halting: early exit per token when converged       │   │
 │  └─────────────────────────────────────────────────────────┘   │
 │                                                                   │
-│  Coda (1 layer):                                                │
+│  Coda (6 layers):                                               │
 │  ┌─────────────────────────────────────────────────────────┐   │
 │  │ Pre-LN RMSNorm → Causal MHA → Pre-LN RMSNorm → MoE      │   │
 │  └─────────────────────────────────────────────────────────┘   │
@@ -59,8 +59,8 @@ It trains on a 3-stage curriculum (chat → logic → arithmetic) with data fetc
 | `n_heads` | 8 | Attention heads |
 | `n_shared_blocks` | 3 | Shared blocks in recurrent |
 | `n_loops` | 4 | Recurrent loop iterations |
-| `prelude_layers` | 1 | Transformer layers before recurrent |
-| `coda_layers` | 1 | Transformer layers after recurrent |
+| `prelude_layers` | 6 | Unique Transformer layers before recurrent |
+| `coda_layers` | 6 | Unique Transformer layers after recurrent |
 | `n_experts` | 4 | Total MoE experts |
 | `n_shared_experts` | 1 | Always-on shared experts |
 | `top_k` | 2 | Routed experts per token |
@@ -72,10 +72,10 @@ It trains on a 3-stage curriculum (chat → logic → arithmetic) with data fetc
 | `bonding_strength` | 0.5 | Bonding strength (0–1) |
 | `cross_loop_memory` | true | Enable dense cross-loop connections |
 | `aux_coef` | 0.01 | Load-balancing loss weight |
-| **Stored params** | **~22.3M** | Actual parameters |
-| **Effective params** | **~88.9M** | If loops unrolled |
+| **Stored params** | **118,731,313** | Actual parameters on disk |
+| **Effective params** | **189,653,068** | If loops unrolled |
 | **Effective recurrent depth** | **12** | n_shared_blocks × n_loops |
-| **Total effective depth** | **14** | prelude + recurrent + coda |
+| **Total effective depth** | **24** | 6 prelude + 12 recurrent + 6 coda |
 
 ### LTI-Stable Input Injection
 
@@ -131,65 +131,76 @@ This is DenseNet-style dense connectivity applied across loop iterations. Every 
 
 ---
 
-## 3. Data Pipeline — Verified Internet Data
+## 3. Data Pipeline — Verified / Openly Licensed Data
 
-### Data Fetching Script
+Three generators write to `data_feeds/`; none of them ships copyrighted text.
 
-`data_feeds/fetch_verified_data.py` downloads verified training data from public sources:
+| Script | Output | Sources | Licence |
+|--------|--------|---------|---------|
+| `fetch_pretrain.py` | `pretrain/*_train.txt` | TinyStories, Project Gutenberg books | Open / public domain |
+| `fetch_math_physics.py` | `math_physics/*_train.txt` | Gutenberg math/physics classics, Wikipedia articles, arXiv abstracts | Public domain, CC BY-SA, open access |
+| `fetch_verified_data.py` / `gen_data.py` | `stage1_basic.txt`, `stage2_context.txt`, `stage3_logic.txt` | Templated Q&A, multi-turn, arithmetic/logic | Generated locally |
+| `fetch_distill.py` | `pretrain/distill_prose_*_train.txt`, `stage2_distill.txt` | **Output text** of a local Qwen3.5-4B teacher | Teacher-generated, filtered |
 
-| Source | Purpose | Verification |
-|--------|---------|--------------|
-| OpenHermes 2.5 | Stage 1 chat / instruction | Community-vetted completions |
-| MetaMathQA | Stage 2/3 math reasoning | Verified mathematical solutions |
-| Wikipedia (20220301.en) | Stage 1 factual knowledge | Encyclopedia-curated |
+All text is cleaned to ASCII. Pre-training documents are streamed one file at a
+time and cut into `ctx`-length windows, so the corpus never has to fit in RAM.
+Documents are sampled by weight in `PretrainMixer` (distilled ×120,
+math/physics ×30, general ×1) because 46 distilled files are otherwise
+invisible next to ~57k TinyStories files.
 
-Each sample is filtered for:
-- Minimum length (> 10 chars, alphabetic content)
-- Maximum length (< 2000 chars)
-- No excessive repetition (> 30% unique words)
-- Proper `User: ...\nAI: ...` format
+### Distillation (knowledge transfer, not weight copying)
 
-### Usage
+`fetch_distill.py` talks to any OpenAI-compatible endpoint. It stores the
+teacher's **text only** — the student is still a from-scratch 118.7M model with
+its own byte tokenizer, so the two architectures never have to match.
 
-```bash
-python3 data_feeds/fetch_verified_data.py --all
-# Or custom sizes:
-python3 data_feeds/fetch_verified_data.py --stage1 1000 --stage3 5000
-```
+- Prose explanations (math, physics, English, CS) → pre-train documents.
+- Q&A and multi-turn study dialogues → `stage2_distill.txt` (stage 2 only; the
+  stage-3 test split is deliberately left untouched so it stays comparable).
+- Answers are trimmed to ASCII and rejected if they look like refusals, contain
+  markup, or exceed the byte budget. Nothing is verified as ground truth.
 
-Output files: `data_feeds/stage1_basic.txt`, `stage2_context.txt`, `stage3_logic.txt`
+### Stage splits
+
+- Stage 3 is split by **normalised unique problem** into disjoint train / dev /
+  test groups; the 200 test problems are never trained on and a separate
+  200-problem dev set drives rollback decisions.
+- Stages 1 and 2 use a deterministic 5% validation split (every 20th sample).
 
 ---
 
 ## 4. Training Configuration
 
 ### Mixed Precision & Memory
-- **Master weights**: f32 (VarMap)
-- **Forward/backward**: bf16
-- **Optimizer**: AdamW (β1=0.9, β2=0.95, ε=1e-8, weight_decay=0.1)
-- **Gradient clipping**: global norm ≤ 1.0
-- **LR schedule**: cosine with linear warmup, peak 3e-4, floor 3e-5
-- **Auto micro-batch**: token budget (768 tokens), power-of-two sequence padding
-- **Per-step `dev.synchronize()`**: reclaims cudaMallocAsync pool
-- **Peak VRAM target**: ≤ 6.5 GB
+- **Master weights**: f32 (VarMap), forward/backward bf16
+- **Optimizer**: AdamW (β1=0.9, β2=0.95, ε=1e-8, weight_decay=0.1), global-norm clip 1.0
+- **LR schedule**: cosine with linear warmup; pretrain peak 1e-5
+- **Memory knobs**: `micro_batch=1`, effective batch 2 (`grad_accum=2`), ctx capped at
+  256 for training, gradient accumulation filtered to parameter grads
+- **Checkpoint retention**: 2 numbered checkpoints + `best` (each is ~1.4 GB)
+- **Measured peak**: ~4.5 GB (see results below) on an 8 GB RTX 5050
 
-### Curriculum (3 Stages)
+### Three-Phase Pipeline
 
-| Stage | Purpose | Data Source |
-|-------|---------|-------------|
-| 1 | Chat format, empathy, "AI:" label, general knowledge | OpenHermes + Wikipedia |
-| 2 | Logic, reasoning, word games | OpenHermes + MetaMathQA |
-| 3 | Arithmetic, comparison, patterns | MetaMathQA |
+| Phase | Objective | Data | Key settings |
+|-------|-----------|------|--------------|
+| `pretrain` | next-byte CE on all tokens + MoE aux loss | streamed documents (TinyStories, Gutenberg, Wikipedia/arXiv, distilled prose) | ctx 256, batch 2, LR 1e-5, 4 epochs × 250 steps |
+| `sft` | reply-only CE | stage 3/1/2 at 40/30/30 + 10% pretrain windows | LR = pretrain peak / 3, 1 epoch × 150 steps |
+| `align` | DPO preference learning | stage-3 prompts, rejection sampling (N=8) with the deterministic verifier | β=0.1, LR 1e-5..5e-5, frozen reference model, rollback on EM regression |
 
-**Stage 3 Split**: Normalized unique problem hash → 200 test (locked) / 200 dev (rollback) / rest train. Duplicates collapsed.
+`chat` loads `<checkpoint-dir>/final` when the alignment phase produced one,
+otherwise the newest numbered checkpoint.
 
-### Training Mix (`--stage all`)
-- Stage 1, Stage 2, Stage 3 mix (40% stage3 / 30% stage1 / 30% stage2)
+### Curriculum (legacy staged mode)
 
-### Checkpoints
-- Every epoch: safetensors + optimizer + step/epoch/config/RNG/loss history
-- Keep last 3 + best (by val CE)
-- Resume supported, Ctrl-C saves
+| Stage | Purpose | Data |
+|-------|---------|------|
+| 1 | Chat format, empathy, "AI:" label, general knowledge | `stage1_basic.txt` |
+| 2 | Logic, reasoning, word games, study dialogue | `stage2_context.txt` + `stage2_distill.txt` |
+| 3 | Arithmetic, comparison, patterns | `stage3_logic.txt` |
+
+**Stage 3 split**: normalised unique-problem hash → 200 test (locked) / 200 dev
+(used for align rollback) / rest train. Duplicates collapse.
 
 ---
 
@@ -390,7 +401,7 @@ n.save("my_checkpoint")
 
 ## 12. How to Explain This to Others
 
-> "We built a tiny language model from scratch in Rust that runs on an 8 GB laptop GPU. It uses the OpenMythos Recurrent-Depth Transformer architecture: a Prelude encoder, a looped Recurrent Block with LTI-stable input injection, and a Coda decoder. The model shares weights across 4 loop iterations, giving the depth of a 12-layer model with only ~22M stored parameters. It trains on verified data fetched from the internet (OpenHermes, MetaMathQA, Wikipedia) and can generate its own practice problems — but only keeps the ones a deterministic checker verifies, and never trains on the final exam questions."
+> "We built a small language model from scratch in Rust that runs on an 8 GB laptop GPU. It uses the OpenMythos Recurrent-Depth Transformer: a 6-layer Prelude encoder, a 3-block Recurrent core run 4 times with LTI-stable input injection, and a 6-layer Coda decoder. Sharing the recurrent core gives 24 effective layers from 118.7M stored parameters (189.7M unrolled). It pretrains on openly licensed text (TinyStories, Gutenberg, Wikipedia, arXiv), learns from a larger teacher's text output by distillation, and can generate its own practice problems — but only keeps the ones a deterministic checker verifies, and never trains on the final exam questions."
 
 ---
 

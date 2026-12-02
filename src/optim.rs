@@ -170,6 +170,10 @@ pub fn cosine_lr(
     peak_lr: f64,
     min_lr: f64,
 ) -> f64 {
+    // The floor can never exceed the peak. The CLI default floor (3e-5) is
+    // larger than some phases' peaks (pretrain 1e-5, SFT peak/3 ~= 3e-6); without
+    // this clamp the cosine schedule would *raise* the LR at the end of training.
+    let min_lr = min_lr.min(peak_lr);
     if warmup_steps > 0 && step < warmup_steps {
         return peak_lr * (step as f64 + 1.0) / warmup_steps as f64;
     }
@@ -222,6 +226,20 @@ pub fn accumulate_grads(acc: &mut GradStore, new: GradStore) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cosine_lr_never_exceeds_peak_even_with_a_higher_floor() {
+        for step in [0, 10, 50, 100, 250, 999, 1000] {
+            let lr = cosine_lr(step, 1000, 20, 1e-5, 3e-5);
+            assert!(
+                lr <= 1e-5 + 1e-12,
+                "lr {lr} at step {step} exceeded the 1e-5 peak"
+            );
+        }
+        // And it still decays to the requested floor when that is below peak.
+        let end = cosine_lr(1000, 1000, 20, 1e-4, 1e-5);
+        assert!((end - 1e-5).abs() < 1e-12, "end lr {end}");
+    }
 
     fn quad_grads(w: &Var) -> GradStore {
         let loss = w.as_tensor().sqr().and_then(|t| t.mean_all()).expect("loss");

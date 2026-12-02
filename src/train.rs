@@ -854,6 +854,7 @@ pub fn run_pretrain(
         grad_accum = loaded.meta.grad_accum;
         rng.set_state(loaded.meta.rng_state);
         cfg = loaded.meta.config.clone();
+        apply_ctx_override(&mut cfg, args);
         tracing::info!(
             "resumed {} at step {} epoch {} (phase={})",
             path.display(),
