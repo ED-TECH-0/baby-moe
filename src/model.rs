@@ -424,7 +424,7 @@ pub struct Model {
     dev: Device,
     varmap: VarMap,
     stored_params: usize,
-    embed_params: usize,
+    effective_params: usize,
 }
 
 impl Model {
@@ -517,7 +517,19 @@ impl Model {
 
         drop(vb);
         let stored_params: usize = varmap.all_vars().iter().map(|v| v.elem_count()).sum();
-        let embed_params = cfg.d_model * VOCAB_SIZE;
+        // Effective parameters: the recurrent stack is stored once but executed
+        // `n_loops` times, so unrolling it adds `(n_loops - 1)` copies.
+        let recurrent_params: usize = varmap
+            .data()
+            .lock()
+            .map(|m| {
+                m.iter()
+                    .filter(|(name, _)| name.starts_with("recurrent."))
+                    .map(|(_, v)| v.elem_count())
+                    .sum()
+            })
+            .unwrap_or(0);
+        let effective_params = stored_params + recurrent_params * cfg.n_loops.saturating_sub(1);
         Ok(Self {
             cfg,
             compute,
@@ -535,7 +547,7 @@ impl Model {
             dev: dev.clone(),
             varmap,
             stored_params,
-            embed_params,
+            effective_params,
         })
     }
 
@@ -710,37 +722,9 @@ impl Model {
     }
 
     /// Parameter count if the loops were unrolled into distinct blocks.
+    /// Parameter count with the shared recurrent stack unrolled `n_loops` times.
     pub fn effective_params(&self) -> usize {
-        let prelude_params = self
-            .prelude
-            .blocks
-            .iter()
-            .map(block_param_count)
-            .sum::<usize>();
-        let recurrent_params = self
-            .recurrent
-            .blocks
-            .iter()
-            .map(block_param_count)
-            .sum::<usize>();
-        let coda_params = self
-            .coda
-            .blocks
-            .iter()
-            .map(block_param_count)
-            .sum::<usize>();
-        self.embed_params
-            + prelude_params
-            + recurrent_params * self.cfg.n_loops
-            + coda_params
-            + self.d_model() // loop_A_log
-            + self.d_model() * self.d_model() // loop_B
-            + self.d_model() * self.cfg.n_loops // loop_index_embed
-            + self.cfg.n_loops // loop_halt_logits
-    }
-
-    fn d_model(&self) -> usize {
-        self.cfg.d_model
+        self.effective_params
     }
 
     /// Reference to the model config.
@@ -786,11 +770,6 @@ impl Model {
 }
 
 /// Count parameters in a block (attention + ffn + norms).
-fn block_param_count(block: &Block) -> usize {
-    let _ = block;
-    0
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
