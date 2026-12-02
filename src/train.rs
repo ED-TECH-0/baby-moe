@@ -762,8 +762,9 @@ pub fn run_pretrain(
     // --- data ------------------------------------------------------------
     let mut mixer = PretrainMixer::load(&args.data_dir, cfg.ctx, args.seed)?;
     tracing::info!(
-        "pretrain docs: {} train, {} val",
+        "pretrain docs: {} train ({} weighted slots), {} val",
         mixer.train_count(),
+        mixer.train_slots(),
         mixer.val_count()
     );
 

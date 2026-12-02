@@ -1,0 +1,15 @@
+Newton's second law says that the force needed to move an object equals its mass times how fast you try to speed it up. A simple example is pushing a shopping cart: an empty cart moves easily with a small push, but a full cart requires a much stronger push to move at the same speed.
+
+Newton's third law says that whenever one object pushes another object, the second object pushes back with the same strength in the opposite direction. This happens because forces always come in pairs where every action has an equal and opposite reaction. For example, if you push a wall, the wall pushes back on your hand with the same amount of force.
+
+Newton's third law says that for every action, there is an equal and opposite reaction. When you push against a wall, the wall pushes back against you with the same amount of force.
+
+Momentum is the measure of how hard it is to stop a moving object. It depends on both how much stuff is in the object and how fast it is moving. A heavy truck moving slowly can have the same momentum as a light bullet flying very fast.
+
+Momentum is the measure of how hard it is to stop a moving object. It depends on both how heavy the object is and how fast it is going. A heavy truck moving at a steady speed has much more momentum than a bicycle moving at the same speed because the truck is much heavier.
+
+Impulse is the total effect of a force acting on an object over a specific amount of time. It equals the force multiplied by how long that force is applied. A large impulse changes an object's motion more than a small impulse would.
+
+Impulse is the total effect of a force acting on something over a period of time, which changes its motion. A everyday example is hitting a baseball: the bat exerts a strong force on the ball for a very short time, creating an impulse that speeds the ball up.
+
+Kinetic energy is the energy an object has because it is moving. The faster something moves or the heavier it is, the more kinetic energy it possesses. This energy is the power needed to push or lift other objects.

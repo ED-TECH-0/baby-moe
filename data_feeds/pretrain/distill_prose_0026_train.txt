@@ -1,0 +1,15 @@
+Entropy measures how messy or disorganized a system is. High entropy means things are spread out and mixed up randomly. Low entropy means things are neat and ordered in specific patterns.
+
+The first law of thermodynamics states that energy cannot be created or destroyed. It can only change from one form to another, like heat turning into motion. The total amount of energy in the universe always remains the same.
+
+The first law of thermodynamics states that energy cannot be created or destroyed, only changed from one form to another. A common example is a battery powering a flashlight, where the stored chemical energy inside the battery transforms into light and heat energy for the bulb.
+
+The second law of thermodynamics states that energy tends to spread out and become less useful over time. This means that in any real process, some energy always ends up as wasted heat. Consequently, it is impossible to build a machine that converts all heat energy into useful work without losing some to the surroundings.
+
+The ideal gas law connects pressure, volume, and temperature in a single equation. It tells us that increasing the temperature of a gas makes it expand or push harder. This relationship holds true when gas particles do not attract or repel each other.
+
+The ideal gas law connects pressure, volume, and temperature in a gas. It says that if you heat a gas, it expands, or if you squeeze it, the pressure goes up. A simple example is a sealed soda can; when you leave it in the hot sun, the air inside gets warmer and pushes harder against the sides.
+
+Pressure is the amount of force applied to a specific area. Imagine how hard you push down on a table with your hand. If you push with the same force using a sharp needle instead of your whole hand, the pressure is much higher because the force is concentrated on a tiny spot.
+
+Pressure is the force you feel when something pushes against a surface. Imagine pressing your hand against a wall; the harder you push, the greater the pressure on that wall.

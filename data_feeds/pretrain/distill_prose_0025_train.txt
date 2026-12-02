@@ -1,0 +1,13 @@
+Faraday's law says that changing magnetic fields create electric current. The faster the magnetic field changes, the stronger the electric current becomes. This principle allows us to make generators and transformers work.
+
+Faraday's law says that a changing magnetic field creates an electric current in a wire. Imagine a bicycle generator where you turn a handle to spin a magnet near coils of wire. This spinning motion changes the magnetic field, which pushes electrons to flow and makes the bicycle light its own lamp.
+
+Maxwell's equations describe how electric charges create electric fields and how moving charges create magnetic fields. These equations also show that changing electric fields create magnetic fields and changing magnetic fields create electric fields. Together they prove that light is just a wave made of these two fields traveling through space.
+
+Electromagnetic waves are energy that travels through space without needing air or water to move. These waves come from things like the sun and can carry light, heat, and radio signals. They move in a pattern of invisible electric and magnetic fields shaking together.
+
+Electromagnetic waves are ripples that travel through space carrying energy from a vibrating electric and magnetic field. Think of sunlight as the everyday example because it is a wave of light that carries warmth and energy from the sun to your face.
+
+Temperature is a measure of how fast the particles in an object are moving. Heat is the total energy transferred from a warmer object to a cooler one. You can feel temperature with your skin, but heat is the energy that moves to make things hot.
+
+Temperature is a measure of how fast the atoms in an object are moving, while heat is the energy that flows from a hotter object to a cooler one. For example, if you touch a hot cup of coffee and your hand feels the warmth, the heat from the coffee is flowing into your hand because the coffee molecules are moving faster than your skin molecules.

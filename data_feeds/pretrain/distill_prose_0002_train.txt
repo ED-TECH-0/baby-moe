@@ -1,0 +1,15 @@
+Negative numbers represent a value less than zero, often shown with a minus sign to indicate direction or absence relative to a starting point. A common everyday example is a bank account balance that drops below zero after spending more money than is currently available.
+
+Mathematicians use a specific sequence to solve equations without guessing. You must always do multiplication and division before addition and subtraction. This rule ensures everyone gets the exact same answer for any problem.
+
+A variable is like a labeled box where you can store a piece of information. You can put different things into the same box later if you change its value. This lets you use that stored information repeatedly in your program without typing it again.
+
+Variables are like blank boxes where you can put different things that change from time to time. For example, your height is a variable because it is a specific number for you but it can change if you grow taller as you get older.
+
+A linear equation is a math statement that shows a straight-line relationship between two numbers. You can solve it by doing the same steps to both sides to find the one number that makes it true. Think of it like a balance scale where one side always goes up or down at the same speed.
+
+Slope is the steepness of a line on a graph. It tells you how much the vertical side changes for every step you take on the horizontal side. A positive slope goes up from left to right, while a negative slope goes down.
+
+Slope measures how steep a line is by comparing how much it goes up or down to how far it moves sideways. A common example is walking up a set of stairs, where the slope is the ratio of the total height you climb to the total length of the stairs you walk.
+
+A quadratic equation is a math problem that asks you to find the values of x that make the equation true when x is squared. It usually looks like ax squared plus bx plus c equals zero and can have two different answers. You can solve it by factoring, using a formula, or drawing a graph to see where it crosses the number line.

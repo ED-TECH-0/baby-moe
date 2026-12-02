@@ -1,0 +1,11 @@
+Ohm's law says that electric current grows when voltage gets higher but shrinks when resistance gets bigger. The amount of current equals the voltage divided by the resistance. Think of it like water flowing through a pipe where pressure pushes water and the pipe width stops it.
+
+In a series circuit, electricity flows through one path where every component shares the same current. In a parallel circuit, electricity splits into multiple paths so that each branch gets the full voltage. If one part fails in a series circuit, the whole circuit stops, but in a parallel circuit, the other paths keep working.
+
+A magnetic field is an invisible area where a magnet pushes or pulls other objects. It flows in straight lines from the north end of a magnet to the south end. You can see this effect when iron filings line up along those invisible paths.
+
+A magnetic field is an invisible force field that surrounds magnets and moving electric charges. It pushes on other magnetic things without touching them, much like how gravity pulls on you. Imagine a compass needle floating in the room. The needle always points toward the magnetic field lines, which guide the needle from the North to the South pole, showing you the direction of the invisible force.
+
+Electromagnetic induction happens when a changing magnetic field creates an electric current in a wire. This process occurs whenever a magnet moves near a coil or the wire moves near a magnet. It is the principle that allows generators to produce electricity by spinning magnets inside coils.
+
+Electromagnetic induction is the process where an electric current is created in a wire when a magnetic field moves past it. This happens because changing the magnetic environment around a conductor forces electrons to flow. A common everyday example is a hand-crank flashlight. When you spin the handle, a magnet inside moves near coils of wire, creating an electric current that powers the light bulb.

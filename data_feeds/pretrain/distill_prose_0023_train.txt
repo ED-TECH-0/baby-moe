@@ -1,0 +1,13 @@
+Electric potential is the amount of energy stored in a spot that a charge could use. You can think of it like the height of a hill, where higher spots hold more energy. Moving a charge to a higher potential requires you to put energy into the system.
+
+Capacitance is the ability of an object to store electric charge. It works like a bucket that holds water without letting it spill out. A larger bucket can hold more charge than a smaller one.
+
+Capacitance is the ability of an object to store electric charge. Think of it like a bucket that can hold water; the larger the bucket, the more water it can hold. In electronics, a capacitor is like a tiny bucket that holds electric charge instead of water. An everyday example is the capacitor in your camera flash, which stores energy and releases it all at once to make the bright flash light.
+
+Electric current is the flow of tiny charged particles called electrons through a wire. This flow happens when you connect a battery to a circuit, which pushes the electrons forward. Imagine the current like water moving through a pipe, carrying energy from the battery to light a bulb or run a motor.
+
+Electric current is like a river of tiny particles called electrons flowing through a wire. A common example is the light turning on when you flip a switch, which happens because the current flows from the outlet, through the lamp, and back to the outlet.
+
+Resistance is like a roadblock that stops electrical current from flowing through a wire. It acts as an obstacle that makes it harder for electrons to move freely. The higher the resistance, the less electricity can pass through the circuit.
+
+Resistance is like a barrier that slows down the flow of electricity through a wire. Think of it like water flowing through a narrow pipe; the narrower the pipe, the harder it is for water to get through, and resistance acts like that narrow spot stopping the flow.

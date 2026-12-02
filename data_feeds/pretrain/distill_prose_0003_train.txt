@@ -1,0 +1,13 @@
+A quadratic equation is a math problem where the highest power of the unknown number is two, meaning the variable is multiplied by itself once. You can think of it as finding specific points on a U-shaped curve called a parabola. A common everyday example is figuring out when a ball thrown in the air will hit the ground, as its height changes in a curved path determined by gravity.
+
+The quadratic formula helps you find the values of x that make a specific math equation equal to zero. It is a special recipe that uses the numbers from the equation to give you the exact answers without guessing. You can use it whenever you need to solve a problem with a squared variable.
+
+A polynomial is a mathematical expression made of numbers and variables combined with addition, subtraction, and multiplication. Each part of the expression is called a term, and it follows a specific pattern of a number multiplied by a variable raised to a power. You can think of it as a formula that describes a smooth curve when you draw it on a graph.
+
+An exponent tells you how many times to multiply a number by itself. For example, 2 to the power of 3 means 2 multiplied by 2 multiplied by 2. This notation helps write very large or very small numbers quickly and clearly.
+
+Exponents are a way to show how many times you multiply a number by itself in a quick shorthand. For example, if you write 2 to the power of 3, it means you multiply 2 by itself three times, which gives you 8.
+
+Scientific notation is a way to write very large or very small numbers using a number between 1 and 10 multiplied by a power of 10. This format makes it easier to read and compare extreme values like the distance between stars or the size of atoms. You simply move the decimal point to create your number and count the shifts to find the correct exponent.
+
+Scientific notation is a way to write very large or very small numbers using a digit between one and ten multiplied by a power of ten. For example, the distance from Earth to the Sun is about 150 million kilometers, which is written as 1.5 times ten to the power of eight kilometers.

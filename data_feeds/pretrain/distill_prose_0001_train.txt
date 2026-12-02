@@ -1,0 +1,13 @@
+Decimals are numbers that use a dot to separate whole numbers from fractions. The numbers to the right of the dot represent parts of a whole like tenths or hundredths. You can think of them as a way to count small pieces of a single item.
+
+Decimals are a way to write numbers that have parts smaller than a whole unit. They use a dot to separate the whole number part from the fractional part, where each position after the dot represents a smaller piece like tenths, hundredths, or thousandths. An everyday example is measuring your height on a ruler, where your height might be written as 5.7 feet, meaning five whole feet and seven-tenths of another foot.
+
+A percentage is a way to show a part of a whole using the number 100. You can think of it like dividing something into 100 equal pieces. For example, 50 percent means you have half of those 100 pieces.
+
+A percentage is a way of saying a part of a whole out of one hundred, like writing 50 instead of half. For example, if a store says 20 percent off, it means you pay only 80 cents for every dollar you would have paid normally.
+
+A ratio compares two amounts to see how many of one thing there are for every unit of another. A proportion says that two ratios are equal and helps you solve problems where you need to find a missing number. You can use proportions like a recipe to scale ingredients up or down while keeping the same taste.
+
+A ratio compares two amounts by showing how many times one number contains or is contained within another. A proportion states that two ratios are equal. For example, if a recipe calls for 2 cups of flour for every 1 cup of sugar, that is a ratio of 2 to 1. If you use 4 cups of flour, you must also use 2 cups of sugar to keep the same proportion.
+
+Negative numbers are values that are less than zero. You often see them when tracking money spent or temperatures below freezing. Think of them as steps moving down from the number zero on a line.

@@ -1,0 +1,13 @@
+Maxima and minima are the highest and lowest points on a graph. A maximum is the peak value where the curve stops going up and starts going down. A minimum is the lowest value where the curve stops going down and starts going up.
+
+Maxima and minima are points where a quantity reaches its highest or lowest possible value. Think of the peak of a mountain as a maximum because you cannot go higher, and the bottom of a valley as a minimum because you cannot go lower.
+
+An integral measures the total accumulation of a quantity, like finding the total distance traveled from a speed measurement. You can think of it as adding up infinitely many tiny slices to get a full sum. This concept is the opposite of a derivative, which calculates the rate of change instead.
+
+An integral is a mathematical tool that adds up tiny pieces to find a total amount, often representing a continuous accumulation like area under a curve or total distance. Think of it as summing up many small slices to get the whole. For example, if a car speeds up over time, its velocity graph forms a slope, and the integral of that velocity over time gives you the total distance the car traveled.
+
+The area under a curve represents the total amount of a quantity, like distance or volume, accumulated over a range of values. Imagine stacking many thin rectangles from the x-axis up to the curve to find this total area. This concept allows us to calculate exact totals even when shapes are not simple rectangles or circles.
+
+The area under a curve represents the total accumulation of a quantity over a range of values, much like how the distance you travel is the area under a graph showing your speed over time.
+
+A vector is a quantity that has both a size and a specific direction. You can imagine it as an arrow that shows how far to go and which way to face. Mathematically, it is written with a specific symbol to distinguish it from simple numbers.

@@ -1,0 +1,15 @@
+A square root finds a number that, when multiplied by itself, equals the original number. For example, the square root of 9 is 3 because 3 times 3 equals 9. This operation helps us reverse the process of squaring a number.
+
+A square root of a number is the value that, when multiplied by itself, equals the original number. For example, the square root of 25 is 5 because 5 times 5 equals 25.
+
+A logarithm tells you how many times you must multiply a number by itself to reach another number. For example, the log of 100 base 10 is 2 because 10 multiplied by itself twice equals 100. This concept helps us turn huge multiplication problems into simple addition problems.
+
+A logarithm is a way to ask how many times you must multiply a number by itself to reach another number. For example, to find the logarithm base 10 of 1000, you ask how many times you must multiply 10 by itself to get 1000. The answer is 3 because 10 times 10 times 10 equals 1000.
+
+A sequence is a list of items that follow a specific order. Each item in the list has a fixed position that tells you where it stands relative to the others. You can think of a sequence like the days of the week, where Monday always comes before Tuesday.
+
+A sequence is an ordered list where each item has a specific place and follows a rule or pattern. Think of it like a playlist of songs where the order matters and you cannot skip a song without breaking the intended flow.
+
+An arithmetic series is a list of numbers where each new number is found by adding the same amount to the previous one. You can find the total sum of these numbers by multiplying the count of items by the average of the first and last numbers. This method helps you quickly add up long lists without counting every single item one by one.
+
+An arithmetic series is a list of numbers where you start with a first number and then keep adding the same amount to get the next number. Everyday example: If you save money by adding the same amount each week, your total savings over several weeks form an arithmetic series. For instance, saving $50 in week one, $100 in week two, and $150 in week three creates the series 50, 100, 150.

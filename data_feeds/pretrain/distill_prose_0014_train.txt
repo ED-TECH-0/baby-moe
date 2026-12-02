@@ -1,0 +1,15 @@
+A differential equation is a math rule that describes how something changes right now based on what it is doing. For example, it can tell you how fast a cup of coffee cools down by using the current temperature difference between the coffee and the room.
+
+A Fourier series breaks a complex repeating wave into a simple sum of many smooth sine and cosine waves. Each part of the series represents a specific frequency that adds up to create the original shape. Think of it like mixing different colored lights to produce any new color pattern.
+
+Standard deviation is a number that tells you how spread out the values in a group are from their average. A low standard deviation means most numbers are close to the average, while a high one means they are far apart. It helps you understand how consistent or varied a set of data really is.
+
+Correlation describes how two things move together in relation to one another. If one variable goes up, the other might also go up or go down. This relationship helps us predict what might happen when something else changes.
+
+Correlation means two things change together in a predictable way without one causing the other. For example, as ice cream sales go up, the number of people wearing swimsuits also goes up because the weather is hotter.
+
+Linear regression is a method that finds the straight line that best fits a set of data points. It helps predict a value by using a simple relationship between an input and an output. The goal is to make those predictions as close to the actual values as possible.
+
+Hypothesis testing is a method used to decide if a specific claim about a group is likely true or false. Researchers start by assuming the claim is false and then look for evidence that proves it wrong. If the evidence is strong enough, they reject the assumption and accept the claim as real.
+
+Big-O notation measures how quickly a computer program runs as the amount of data gets larger. It focuses only on the worst-case scenario to ensure the program does not get too slow. This helps programmers compare different solutions and pick the one that scales best.

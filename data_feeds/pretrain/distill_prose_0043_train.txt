@@ -1,0 +1,13 @@
+A pointer is a variable that stores the memory address of another variable, acting like a label or a return address on a phone. An everyday example is a post office address book where a piece of paper holds the number of your neighbor's house, allowing you to quickly find their home without walking around.
+
+The call stack is a list that keeps track of all the active functions a computer is currently running. When a function starts, it adds itself to the top of this list, and when it finishes, it removes itself. This ensures that functions run in the correct order and can save their progress easily.
+
+A compiler translates your code into a computer's language before you run it. An interpreter translates your code into a computer's language step by step while you run it. Think of a compiler as a pre-baked cake and an interpreter as a fresh pancake made right before eating.
+
+An operating system is like a manager that tells your computer what to do. It controls all the programs and lets you use them easily. It also keeps all your files safe and organized in one place.
+
+An operating system acts like a helpful manager that keeps all your computer programs running without them fighting over resources. For example, when you open a web browser and a music player at the same time, the operating system ensures both programs get a fair share of the screen and the hard drive space so they can work together smoothly.
+
+The internet connects computers worldwide using cables and wireless signals to carry data. Each device has a unique address that helps find the right computer to send information to. Data travels in packets that get routed through many steps before reaching their destination.
+
+An IP address is a unique number that acts like a home address for a computer on the internet. It allows devices to find and send messages to one another across the world. This special number changes depending on the location of the computer using it.

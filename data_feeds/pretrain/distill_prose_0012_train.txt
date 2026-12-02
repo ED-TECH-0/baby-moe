@@ -1,0 +1,13 @@
+A circle is a round shape that has no corners or edges. Every point on its outer line is the same distance from the center. You can draw one easily with a string and a pencil.
+
+A circle is a round shape with a straight line connecting every point on the edge to a single center point, making all distances from the center to the edge exactly the same. A common everyday example is a clock face, where the numbers form a perfect circle around the center hand.
+
+The Pythagorean theorem states that in a right-angled triangle, the square of the longest side equals the sum of the squares of the other two sides. If you label the two shorter sides a and b and the longest side c, the formula is a squared plus b squared equals c squared. This rule helps you find the length of one side if you know the lengths of the other two sides.
+
+The Pythagorean theorem states that in any right-angled triangle, the square of the length of the longest side is equal to the sum of the squares of the lengths of the other two sides. For example, if you walk 3 steps forward and then 4 steps to the right, the straight-line distance from your starting point to your ending point is 5 steps, because 3 squared plus 4 squared equals 5 squared.
+
+Sine and cosine are numbers that tell you how high a wave is at any moment. You can think of them as parts of a circle that always add up to one whole. These values help us describe moving things like tides or sound waves.
+
+Sine and cosine are ways to measure how high or low something is as it moves back and forth in a circle. Imagine a ball on a swing that goes up and down while moving forward. The sine tells you how high the ball is from the center at any moment. The cosine tells you how far the ball is from the start point on the horizontal line.
+
+A radian is a unit of measurement for angles. One radian is the angle formed when the arc length on a circle equals the circle's radius. This unit helps mathematicians and scientists describe rotations using a single number instead of degrees.

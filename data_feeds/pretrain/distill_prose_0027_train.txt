@@ -1,0 +1,13 @@
+Buoyancy is the upward force that pushes objects away from the water. This force happens because water pushes back more strongly against the bottom of an object than against its top. If the upward push is stronger than the object's weight, the object will float.
+
+Buoyancy is the upward force that pushes objects away from water or other fluids. Imagine trying to carry a heavy beach ball in your hands underwater; you feel it is much harder to hold than when it is floating in the air. This extra effort you feel is the water pushing up against the ball, helping it stay afloat.
+
+Fluid dynamics is the study of how liquids and gases move. It explains how forces like pressure and friction affect the flow of these fluids. Understanding this helps us design better airplanes, pipes, and weather forecasts.
+
+Fluid dynamics is the study of how liquids and gases move and interact with forces. A simple everyday example is water flowing down a drain.
+
+Bernoulli's principle states that when a fluid moves faster, its pressure gets lower. This happens because the energy of the moving fluid is spread out over a greater distance. Airplane wings use this effect to create lift by forcing air to move faster over the top surface.
+
+Bernoulli's principle states that as the speed of a moving fluid like air or water increases, its pressure decreases. A common everyday example is holding a piece of paper horizontally in front of your mouth and blowing hard across the top surface. The fast-moving air above the paper creates lower pressure than the still air below it, causing the paper to lift up toward your face.
+
+Quantum mechanics is a theory that explains how tiny particles like atoms behave in the very small world. Unlike big objects, these tiny particles can exist in multiple places at once until they are measured. This strange behavior creates rules for energy and light that are very different from our everyday experience.

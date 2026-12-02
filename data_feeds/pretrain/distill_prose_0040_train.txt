@@ -1,0 +1,15 @@
+Binary numbers are a way of counting using only two digits, zero and one. You can think of them like a light switch that is either off or on. A common everyday example is a digital door lock or a flip switch where each position represents a power of two, like 1, 2, 4, 8, and so on, to add up to any number.
+
+A variable is like a labeled box used to store information in a computer program. You give the box a specific name so you can easily find and change what is inside it later. Think of variables as the way programmers save data like numbers, words, or images for use in their code.
+
+A variable is like a labeled box where you store a specific piece of information so you can use it later. Imagine you are filling out a form for a new job; the box labeled "Name" holds your name, and the box labeled "City" holds your city, allowing the computer to remember and display that data whenever needed.
+
+A loop is a special block of code that repeats the same instructions many times. You tell the computer when to start and how many times to repeat. This helps save time by doing a simple task over and over automatically.
+
+A loop is a repeating action where the computer does the same thing again and again until a specific condition stops it. For example, imagine you are watering a garden with a hose that fills a bucket before you water a plant; the process repeats until the bucket is full and you stop.
+
+Conditionals are sentences that describe what will happen if a certain condition is met. They connect a possible cause or situation with a likely result. You can think of them as an "if this happens, then that happens" structure.
+
+Conditionals are logical statements that connect a condition to a result, often phrased as "if something happens, then something else will happen." A common example is saying, "If it rains, then the ground gets wet."
+
+A function is like a recipe that takes ingredients and follows steps to create a dish. You write the recipe once so you can use it many times without rewriting the instructions. Each function has a specific job and produces a result when you give it the right inputs.

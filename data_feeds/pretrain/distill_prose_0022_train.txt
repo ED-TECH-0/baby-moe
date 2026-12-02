@@ -1,0 +1,13 @@
+Interference happens when two waves meet and combine to make a new pattern. Imagine two people clapping their hands at the same time near you. If your ears catch both sounds perfectly together, the noise gets louder. If one clap is slightly out of step with the other, the sounds might cancel each other out so you hear very little noise. This mixing of waves is what we call interference.
+
+Diffraction is when light waves bend around corners or spread out after passing through a small opening. This bending happens because light travels as waves and interacts with obstacles or gaps. You can see this effect when shadows have fuzzy edges instead of sharp lines.
+
+Electric charge is a property of matter that causes it to experience a force when near other charged objects. Like charges push away from each other while opposite charges pull toward one another. This force is called the electric force and it allows things like friction to generate static shocks.
+
+Coulomb's law says that the force between two charged objects depends on how much charge they have. This force gets weaker if the objects are pulled farther apart. The direction of the force is either pushing them away or pulling them together.
+
+Coulomb's law says that the force between two electric charges gets stronger when the charges get bigger and gets weaker when the objects are pulled farther apart. For example, rubbing a balloon on your hair makes it stick to your wall because the electric pull between the charged balloon and the wall is strong at close range.
+
+An electric field is an invisible force field that surrounds electric charges. It pushes or pulls other charges away from or toward the source charge. You can think of it like the wind that moves leaves, but instead, it moves other electric charges.
+
+An electric field is an invisible force field that surrounds any charged object, pushing or pulling other charges nearby like an invisible magnet. Imagine holding a balloon that has been rubbed on your hair and then sticking it to a wall; the electric field is the force keeping the balloon stuck there.

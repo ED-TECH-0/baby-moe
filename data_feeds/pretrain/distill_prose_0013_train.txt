@@ -1,0 +1,13 @@
+Imagine a clock face drawn perfectly around the center of a circle with a radius of one. Every point on the edge of this circle represents a specific angle measured from the right side. The distance from the center to any point on the edge is always exactly one unit long.
+
+The unit circle is a perfect circle with a radius of exactly one unit, where every point on the edge represents a direction and distance combination. Think of it like a clock face where the hands move in a perfect round path, but instead of hours, the position tells you the exact sine and cosine values for any angle you choose.
+
+Coordinate geometry uses a grid of horizontal and vertical lines to show the position of points on a page. Each point is marked by two numbers called coordinates that tell you exactly where it is. You can then solve math problems by drawing lines and shapes on this grid.
+
+Conic sections are shapes made when you slice a cone with a flat plane. Depending on how you cut the cone, you can get circles, ellipses, parabolas, or hyperbolas. These shapes appear often in nature, like the orbits of planets around the sun.
+
+Complex numbers are numbers that have both a real part and an imaginary part. The imaginary part uses a special symbol called i, which represents the square root of -1. They allow mathematicians to solve equations that have no real number answers.
+
+Euler's formula states that a specific complex number equals the cosine of an angle plus the sine of that same angle. This relationship connects the fundamental constants e, pi, i, and 1 into a single elegant equation. It shows how rotating a point in the complex plane corresponds to adding angles.
+
+Differential equations describe how things change by linking a quantity to its rate of change. They act like mathematical recipes that tell you exactly how a process moves forward over time. Solving one means finding the specific formula that fits your starting conditions and predicts future outcomes.

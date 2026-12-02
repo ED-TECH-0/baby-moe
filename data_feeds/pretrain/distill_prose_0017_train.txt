@@ -1,0 +1,13 @@
+Kinetic energy is the energy an object has because it is moving. An everyday example is a rolling ball that has the power to hit things in its path.
+
+Potential energy is stored energy waiting to be used. It depends on how high an object is lifted or how compressed a spring is. When you let go, this stored energy turns into movement.
+
+Potential energy is stored energy waiting to do work. A classic example is a rock sitting high on a mountain peak. Because it is high up, it has the ability to roll down and move, but it will not move until something pushes it or it starts its own slide.
+
+Energy cannot be created or destroyed, only changed from one form to another. A moving ball has energy that turns into heat when it stops rolling. This total amount of energy stays the same even though its shape changes.
+
+Conservation of energy means that energy cannot be created or destroyed, only changed from one form to another. The total amount of energy in a closed system always stays the same. For example, when you drop a ball, its stored energy at the top turns into motion energy as it falls, and when it hits the ground, that energy turns into heat and sound.
+
+Work happens when a force pushes or pulls an object and that object moves in the direction of the push or pull. To do work, the object must actually move some distance, so pushing a wall that does not move results in zero work. The amount of work is calculated by multiplying the strength of the force by the distance the object travels.
+
+Work in physics happens only when a force pushes or pulls something and that object actually moves in the direction of the push. If you push against a wall but it does not budge, no work is done because there is no movement. A simple everyday example is pushing a grocery cart across a supermarket floor; you apply a force to the handle, and the cart moves forward, meaning you have performed work on the cart.

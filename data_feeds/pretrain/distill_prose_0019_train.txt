@@ -1,0 +1,15 @@
+Torque is the twisting force that makes objects spin or turn around a central point. Think of it like using a wrench to loosen a tight bolt, where the harder you pull and the longer the handle, the easier it turns. It combines the strength of your push with how far from the center you apply that push.
+
+Torque is a twisting force that makes things spin or turn. Think of opening a jar lid: the harder you turn the lid and the longer the handle is, the easier it is to open because that extra distance creates more torque to overcome the resistance.
+
+Angular momentum is the spinning version of linear momentum that depends on how fast something spins and how far its mass is from the center. It stays constant unless an outside force acts on the spinning object to change it. This principle explains why a figure skater spins faster when they pull their arms in close to their body.
+
+Angular momentum is a measure of how hard it is to stop something that is spinning. It depends on how fast the object spins, how heavy it is, and how far its mass is from the center. A common example is a figure skater who spins faster when they pull their arms in and slower when they extend them outward.
+
+Oscillations are repeated movements back and forth around a central point. Think of a swinging pendulum or a bouncing ball as common examples. These motions continue until something stops them or changes their direction.
+
+Oscillation is a repeating back-and-forth motion around a central point. A simple everyday example is a child swinging on a playground swing.
+
+A spring is a coiled metal object that stretches when pulled and shrinks when pushed back. Hooke's law states that the distance a spring stretches is directly proportional to the force applied to it. This means if you pull twice as hard, the spring will stretch twice as far as before.
+
+Springs are flexible coils that push back when you stretch or squeeze them. Hooke's law states that the force needed to move a spring is directly proportional to how far you move it. This means if you pull a spring twice as far, you must apply twice as much force. A common example is a mechanical pencil where pulling the spring back retracts the lead, and letting go allows the spring to push the lead forward.

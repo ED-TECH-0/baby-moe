@@ -1,0 +1,15 @@
+Recursion is when a function calls itself to solve a problem. It keeps repeating this step until it reaches a simple stopping point called a base case. This allows complex tasks to be broken down into smaller, identical steps.
+
+Sorting arranges items from smallest to largest so they appear in a neat order. Computers use different methods to move the wrong items into their correct spots step by step. The best method depends on how many items you have and how messy they are to begin with.
+
+A graph is a collection of connected items where each item is called a node or vertex. A network is a large system made up of many such graphs linked together to show relationships between things. You can think of them as maps that track how points are connected to one another.
+
+A graph is a collection of points connected by lines, and a network is a large graph used to show how things are linked. For example, a subway map is a network where the stations are points and the tracks are lines showing how you can travel between them.
+
+Dynamic programming solves hard problems by breaking them into smaller, simpler parts. It remembers the answers to these small parts so it does not have to work on them again. This saves time and prevents the same calculation from being done multiple times.
+
+Objects keep doing what they are already doing unless a force pushes or pulls on them. If an object is still, it stays still. If an object is moving, it keeps moving at the same speed in a straight line.
+
+Newton's first law says that an object will keep doing exactly what it is doing unless a force pushes or pulls on it. This means if something is still, it stays still, and if it is moving, it keeps moving in the same direction at the same speed. A common example is a soccer ball sitting on the grass; it will not roll away on its own until someone kicks it.
+
+Newton's second law states that the force applied to an object equals its mass multiplied by how fast its speed changes. This means a heavier object needs more push to move at the same rate as a lighter one. If you stop pushing, the object will eventually slow down unless something else keeps pushing it.

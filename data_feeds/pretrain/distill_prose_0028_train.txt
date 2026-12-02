@@ -1,0 +1,13 @@
+The wavefunction is a mathematical description that tells us everything we can know about a quantum particle. Instead of having a definite position, the particle exists in a cloud of possible states defined by this function. The square of the wavefunction gives the probability of finding the particle in a specific location when we measure it.
+
+The uncertainty principle says we cannot know both exactly where a particle is and exactly how fast it is moving at the same time. The more precisely we measure one of these things, the less we can know about the other. This is not because our tools are bad, but because nature itself works this way.
+
+Light hits a metal surface and knocks loose tiny electrons from it. This only happens if the light is bright enough or made of very high energy particles. The ejected electrons create a tiny electric current that we can measure.
+
+The photoelectric effect happens when light hits a metal surface and knocks electrons loose. This only occurs if the light is made of tiny packets of energy called photons and each packet has enough power to break the electron's hold on the metal. An everyday example is how digital camera sensors work; they use special chips that turn incoming light into electric signals to create pictures.
+
+Atoms are tiny building blocks of matter made up of a central nucleus and orbiting electrons. The nucleus contains protons and neutrons, while the electrons move in specific regions around it. The number of protons determines which element the atom belongs to.
+
+Atoms are sometimes unstable and break apart to become more stable. They release tiny particles or energy during this process. This natural breakdown is called nuclear decay.
+
+Half-life is the time it takes for half of a radioactive substance to disappear. After one half-life, only half of the original amount remains. This process repeats until the substance is gone.

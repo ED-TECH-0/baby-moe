@@ -1,0 +1,13 @@
+Waves are disturbances that move energy through space without moving the material itself. They travel by passing energy from one point to another while the particles only shake back and forth. This allows things like sound or ocean water to carry energy across long distances.
+
+Waves are disturbances that move energy from one place to another without moving the material itself. Think of a rope being shaken up and down where the wave travels across the room while each part of the rope just moves up and down. A common everyday example is sound moving through the air as your voice travels to someone's ear.
+
+Wavelength is the distance between two matching points on a wave, like from the top of one hill to the top of the next. Frequency is how many wave peaks pass a fixed spot in one second. A wave with long wavelengths has low frequencies and carries less energy.
+
+Wavelength is the distance between two matching points on a repeating wave, like the space between two peaks. Frequency is how many wave cycles pass a fixed spot every second. A good everyday example is a lighthouse beam: the distance between beam flashes is the wavelength, while the number of flashes per minute is the frequency.
+
+Sound waves are vibrations that travel through the air as a series of compressions and rarefactions. These vibrations push against your eardrum so that you can feel or hear the sound.
+
+Sound waves are vibrations that travel through air as a pattern of compressions and rarefactions. Imagine a guitar string being plucked; it pushes the air molecules together and then pulls them apart, creating a wave that moves toward your ear.
+
+The Doppler effect is when the pitch of a sound changes as a vehicle moves toward or away from you. If it comes closer, the pitch sounds higher, and if it moves away, the pitch sounds lower. This happens because the moving source changes the distance between the sound waves it creates.

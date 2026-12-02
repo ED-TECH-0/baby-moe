@@ -1,0 +1,13 @@
+A prime number is a whole number greater than one that has exactly two divisors: one and itself. For example, the number seven is prime because only 1 and 7 divide it evenly, whereas six is not prime because it can also be divided by 2 and 3.
+
+Modular arithmetic is a way of doing math where numbers wrap around after reaching a certain limit called a modulus. Instead of continuing to infinity, the result of addition or multiplication stays within a specific range defined by that limit. For example, if the modulus is 5, the number 7 behaves exactly like the number 2 because 7 minus 5 equals 2.
+
+The greatest common divisor is the largest number that divides two or more numbers without leaving any remainder. You find it by listing the factors of each number and identifying the biggest one they share. For example, the greatest common divisor of 4 and 6 is 2 because 2 is the only number greater than 1 that divides both evenly.
+
+The greatest common divisor is the largest number that divides two or more numbers without leaving any remainder. For example, if you have twelve apples and sixteen oranges and want to split them into identical groups with no leftovers, the greatest number of groups you can make is four.
+
+The Euclidean algorithm finds the greatest common divisor by repeatedly replacing a larger number with the remainder when divided by the smaller one. This process continues until the remainder becomes zero. The last non-zero number found is the greatest common divisor of the original two numbers.
+
+A triangle is a simple shape made of three straight lines connected together. It has three corners called vertices and three sides that never touch at a single point. This shape is very common in nature and is often used to build strong structures.
+
+A triangle is a shape with three straight sides and three corners. It is the simplest possible polygon because it has no curves. A common everyday example is the roof of a simple house, which often forms a triangle shape to let rain run off quickly and keep the walls dry.

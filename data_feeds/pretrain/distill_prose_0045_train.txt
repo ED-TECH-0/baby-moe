@@ -1,0 +1,5 @@
+A neural network is a computer program inspired by the human brain that learns patterns by adjusting its internal connections based on examples. Imagine a system that learns to recognize pictures of cats by showing it thousands of images until it knows what a cat looks like without being told the answer each time.
+
+Imagine you are standing on a foggy mountain and you want to reach the lowest valley. You take small steps in the direction that feels steepest downwards to get closer to the bottom. You keep repeating this process until you can no longer find a path that goes lower.
+
+Artificial intelligence is the broad goal of creating smart computers that can learn and solve problems. Machine learning is the specific method used to teach computers by showing them examples instead of giving them strict rules. In simple terms, machine learning is a tool that helps achieve the larger goal of artificial intelligence.

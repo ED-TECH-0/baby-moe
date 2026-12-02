@@ -1,0 +1,13 @@
+A function is a recipe that takes specific ingredients, mixes them together, and always produces the exact same result. For example, a function that adds two numbers will always give you the correct sum no matter how many times you call it.
+
+An array is a special list that stores many items in a single box. You can access each item by using a specific number called an index. This makes it easy to find and change any single item in the list quickly.
+
+An array is like a row of identical boxes where each box holds one item and you can reach any box by counting from the start. For example, think of a classroom roll call list where every name is in its own box and you can quickly find the 5th name by counting five boxes from the top.
+
+A linked list is a collection of data items where each item holds a pointer to the next one in the sequence. You can add or remove items easily because the list does not have a fixed size like an array. This structure makes it very efficient for tasks that require frequent changes to the middle of the list.
+
+A stack is like a stack of plates where you can only add or remove items from the very top. A queue is like a line at a ticket counter where the first person to arrive is the first one served. Both structures organize data in a specific order to keep things tidy and predictable.
+
+A hash table is a special list that uses a math trick to quickly find items by their name instead of checking everything one by one. The trick creates a secret number from the name to decide exactly where the item should be stored in the list. This method lets computers look up information very fast even when the list contains millions of items.
+
+A hash table is a special kind of list that lets you find information very quickly. Instead of checking every single item to find what you need, it uses a magic number called a hash to jump straight to the right spot. Think of a phone book where the pages are organized by the first letter of your last name, so you can find a person without reading the whole book.

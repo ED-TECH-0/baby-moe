@@ -1,0 +1,17 @@
+Power is the rate at which work is done or energy is transferred. It tells you how fast energy is used up or produced. A high power means a lot of work happens in a short time.
+
+Power is the speed at which you use energy to do work. For example, a lightbulb uses power by turning electricity into light quickly, while a flashlight bulb uses less power but might last longer if it produces the same brightness.
+
+Friction is a force that stops objects from sliding over each other. It happens because rough surfaces get stuck together. This force acts in the opposite direction of the movement.
+
+Friction is the force that stops two objects from sliding over each other. It happens because the tiny bumps on surfaces catch on the bumps of the other object. A common example is rubbing your hands together to make them warm.
+
+Gravity is a force that pulls everything with mass toward each other. It is what keeps your feet on the ground and makes things fall when they are dropped. This pull gets stronger as objects get heavier and weaker as they get farther apart.
+
+Gravity is the force that pulls everything with mass toward the center of the Earth. An everyday example is when you drop an apple, and it falls straight down to the ground instead of floating away.
+
+Circular motion happens when an object moves along a round path while keeping a constant distance from a center point. A force must constantly pull the object toward that center to keep it from flying off in a straight line. You can see this spinning object in a circle when you swing a ball attached to a string.
+
+Circular motion happens when an object travels along a round path while keeping the same distance from a fixed center point. A common example is a car turning a corner, where the tires move in a circle around the center of the turn.
+
+Centripetal force is a push or pull that keeps an object moving in a circle instead of flying straight. This force always points toward the center of the circle. Without it, the object would continue moving in a straight line due to inertia.

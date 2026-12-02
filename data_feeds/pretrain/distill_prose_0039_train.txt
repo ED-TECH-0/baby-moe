@@ -1,0 +1,13 @@
+An audience is the group of people you are trying to reach with your message. You must imagine who they are to write or speak effectively for them. Knowing your audience helps you choose the right words and ideas for them.
+
+The audience is the group of people who will hear or read what you say. For example, if you give a speech about new school rules, the audience is every student and teacher in that building.
+
+Formal writing uses strict grammar and polite language for official situations. Informal writing uses casual language and contractions for friends and family. The main difference is the level of politeness and the setting of the conversation.
+
+Formal writing is for official business or schoolwork and uses precise words, complete sentences, and no slang. An example is writing a letter to a landlord asking for a repair. Informal writing is for friends and family and can use short sentences, slang, and emojis. An example is texting a friend to say you are late for dinner.
+
+An algorithm is a clear set of steps to solve a problem. You can think of it like a recipe that tells you exactly what to do next. Even a simple task like making tea follows an algorithm if you follow the instructions in order.
+
+An algorithm is a set of clear steps designed to solve a specific problem or complete a task. Think of it like a recipe for baking a cake. Just as a recipe lists the ingredients and the exact order to mix and bake them to ensure you get the same cake every time, an algorithm gives precise instructions to get a desired result, like finding the shortest route to work or sorting a list of names.
+
+Binary numbers use only two digits, 0 and 1, instead of the ten digits we normally use. Each digit represents a specific power of two, just like how our numbers use powers of ten. This system helps computers store and process information using electrical switches that are either off or on.

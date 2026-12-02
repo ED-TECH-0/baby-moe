@@ -1,0 +1,13 @@
+Vectors are quantities that have both a size and a direction. For example, telling someone to walk five meters north describes a vector because it specifies how far to go and which way to face.
+
+The dot product is a way to multiply two lists of numbers by multiplying matching pairs and adding the results together. It tells you how much two directions point in the same way compared to each other. A result of zero means the directions are completely different, while a large positive result means they point very similarly.
+
+A matrix is a rectangular grid of numbers arranged in rows and columns. You use it to organize large amounts of data in a structured way. Mathematically, you can add or multiply matrices to solve complex problems together.
+
+A matrix is a rectangular grid of numbers arranged in rows and columns. Think of it like a spreadsheet where each cell holds a single value. A common everyday example is a weekly schedule, where rows represent days of the week and columns represent activities like work, school, or sleep, showing how much time is spent on each.
+
+Determinants are numbers calculated from a square grid of other numbers called a matrix. They tell you if a system of equations has a unique solution or if the lines never meet. You find them by multiplying diagonal numbers and subtracting the opposite diagonal products.
+
+Determinants are numbers calculated from a square grid of numbers that tell you if a system of equations has a single unique solution. A simple example is checking if two lines on a map cross at exactly one point; if the grid of numbers representing those lines creates a determinant of zero, the lines are parallel and never meet.
+
+An eigenvalue is a special number that tells you how much a linear transformation stretches or shrinks a specific direction. It works when a vector remains pointing in the same direction after being transformed by a matrix, but its length changes by that factor. You can think of it as a scale factor for a particular line inside the space.

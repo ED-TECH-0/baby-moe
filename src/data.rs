@@ -417,7 +417,18 @@ pub struct PretrainDoc {
     pub path: PathBuf,
     pub hash: String,
     pub is_val: bool,
+    /// Relative sampling weight. Distilled and STEM documents are rare but
+    /// high-value, so they are oversampled instead of being drowned out by the
+    /// much larger general-text corpus.
+    pub weight: usize,
 }
+
+/// Sampling weight for distilled teacher text (`distill_*_train.txt`).
+const DISTILL_WEIGHT: usize = 120;
+/// Sampling weight for math/physics documents.
+const MATH_PHYSICS_WEIGHT: usize = 30;
+/// Sampling weight for general pretrain text (TinyStories/Gutenberg).
+const GENERAL_WEIGHT: usize = 1;
 
 /// Streamed pre-training data loader.
 ///
@@ -433,6 +444,8 @@ pub struct PretrainDoc {
 pub struct PretrainMixer {
     train_docs: Vec<PretrainDoc>,
     val_docs: Vec<PretrainDoc>,
+    /// Expanded index of `train_docs`, repeated by sampling weight.
+    train_pick: Vec<u32>,
     rng: Rng,
     ctx: usize,
 }
@@ -470,7 +483,19 @@ impl PretrainMixer {
                 }
                 let hash = name.split('_').next().unwrap_or(name).to_string();
                 let is_val = name.ends_with("_val.txt");
-                let doc = PretrainDoc { path, hash, is_val };
+                let weight = if name.starts_with("distill") {
+                    DISTILL_WEIGHT
+                } else if path.starts_with(&math_physics_dir) {
+                    MATH_PHYSICS_WEIGHT
+                } else {
+                    GENERAL_WEIGHT
+                };
+                let doc = PretrainDoc {
+                    path,
+                    hash,
+                    is_val,
+                    weight,
+                };
                 if is_val {
                     val_docs.push(doc);
                 } else {
@@ -484,17 +509,27 @@ impl PretrainMixer {
                 pretrain_dir.display()
             );
         }
+        let mut train_pick: Vec<u32> = Vec::new();
+        for (i, doc) in train_docs.iter().enumerate() {
+            train_pick.extend(std::iter::repeat_n(i as u32, doc.weight.max(1)));
+        }
         Ok(Self {
             train_docs,
             val_docs,
+            train_pick,
             rng: Rng::new(seed),
             ctx,
         })
     }
 
-    /// Number of training documents.
+    /// Number of distinct training documents.
     pub fn train_count(&self) -> usize {
         self.train_docs.len()
+    }
+
+    /// Number of weighted draw slots (documents repeated by weight).
+    pub fn train_slots(&self) -> usize {
+        self.train_pick.len()
     }
 
     /// Number of validation documents.
@@ -519,7 +554,7 @@ impl PretrainMixer {
         let max_attempts = n * 10;
         while out.len() < n && attempts < max_attempts {
             attempts += 1;
-            let idx = self.rng.gen_range(self.train_docs.len());
+            let idx = self.train_pick[self.rng.gen_range(self.train_pick.len())] as usize;
             let doc = &self.train_docs[idx];
             let text = std::fs::read_to_string(&doc.path)
                 .with_context(|| format!("reading {}", doc.path.display()))?;
@@ -713,6 +748,23 @@ mod tests {
         assert!((reply..bytes.len()).all(|i| s.loss_mask[i] == 1));
         assert_eq!(*s.loss_mask.last().expect("non-empty"), 1);
         assert_eq!(*s.tokens.last().expect("non-empty"), EOS_ID);
+    }
+
+    #[test]
+    fn pretrain_mixer_oversamples_rare_high_value_docs() {
+        let root = std::env::temp_dir().join(format!("agan-mixer-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("pretrain")).expect("pretrain dir");
+        std::fs::create_dir_all(root.join("math_physics")).expect("stem dir");
+        std::fs::write(root.join("pretrain/aaa_train.txt"), "word ".repeat(80)).expect("doc");
+        std::fs::write(root.join("pretrain/distill_0_train.txt"), "math ".repeat(80)).expect("doc");
+        std::fs::write(root.join("math_physics/bbb_train.txt"), "phys ".repeat(80)).expect("doc");
+
+        let mixer = PretrainMixer::load(&root, 8, 7).expect("mixer");
+        assert_eq!(mixer.train_count(), 3);
+        // 1 general + 120 distilled + 30 math/physics
+        assert_eq!(mixer.train_slots(), 151);
+        std::fs::remove_dir_all(&root).expect("cleanup");
     }
 
     #[test]

@@ -1,0 +1,13 @@
+Probability measures how likely an event is to happen on a scale from zero to one. A value of zero means the event will never happen while one means it is certain to occur. You can think of it as the number of ways an outcome can happen divided by all possible outcomes.
+
+Probability is a number between zero and one that tells you how likely something is to happen. A zero means it will never happen, while one means it is certain. For example, imagine flipping a fair coin; the probability of it landing on heads is one half because there are two equally likely results, heads and tails.
+
+Conditional probability asks how likely an event is if we already know another event happened. You calculate it by looking only at the specific group of outcomes where that first event occurred. For example, the chance of rain given that the sky is cloudy is higher than the chance of rain alone.
+
+Conditional probability is the chance of something happening when you already know another thing has already happened. For example, if you roll a die and know that an even number came up, the probability that it is a six is now one out of three instead of one out of six.
+
+Bayes theorem helps you update your guess about something new when you learn new evidence. It combines your initial belief with the strength of the new clue to give a smarter answer. Think of it as adjusting your mind so you know more after seeing facts.
+
+Bayes theorem tells us how to update our belief about something new when we see fresh evidence. Imagine you suspect a coin is biased toward heads. You flip it once and it lands on heads. Bayes theorem helps you calculate the new probability that the coin is actually biased based on that single result. It combines your initial guess with the new data to give a more accurate conclusion.
+
+Expected value is the average result you would get if you repeated a game many times. You find it by multiplying every possible outcome by how likely it is to happen. Finally, add up all those products to get a single number that represents the long-term average.

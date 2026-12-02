@@ -1,0 +1,13 @@
+An IP address is like a home street address for a computer on the internet, telling other computers exactly where to send messages. For example, if you send an email from your home computer to a friend's computer, the IP addresses act as the return address and destination label on the envelope so the email can be routed correctly.
+
+TCP sends data in a reliable order and checks for errors, making it better for things like email and web pages. UDP sends data quickly without checking for errors or order, which makes it faster for live streaming and gaming. Think of TCP as a careful letter carrier and UDP as a fast mail truck that does not care if some letters are lost.
+
+An HTTP request is a way for a web browser to ask a website for information. The website then sends back an answer called a response. This back and forth allows you to see pages, click links, and use apps on the internet.
+
+Public key cryptography uses a pair of keys where one locks information and the other unlocks it. You can share the lock key with anyone without them being able to use it. The matching unlock key stays secret with you to open messages sent by others.
+
+Hashing is a method that turns a password into a unique string of random-looking characters. This process is one-way, meaning you cannot reverse it to get the original password back. Storing only the hash protects users because even if hackers steal the data, they cannot read the actual passwords.
+
+A database is a digital library that organizes your information so you can store and retrieve it easily. An index is like a detailed table of contents that helps you find specific pages in that library without reading every book. Together, they make searching for data fast and efficient even when you have millions of records.
+
+A neural network is a computer program inspired by the human brain that learns from examples. It consists of many simple units connected together that work like a team to solve problems. The program improves its ability to make correct predictions by adjusting its internal connections over time.

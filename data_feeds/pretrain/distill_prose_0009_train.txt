@@ -1,0 +1,13 @@
+Expected value is the average result you would get if you repeated an action many times. For example, if you buy a lottery ticket where you have a 1 in 10,000 chance to win $1,000,000 and pay $2 to play, your expected value is negative because the cost of the ticket is higher than the average return.
+
+Variance measures how spread out numbers are from their average value. A high variance means the numbers differ greatly from the average, while a low variance means they stay close to it. It helps us understand the consistency or unpredictability of a set of data.
+
+Variance measures how spread out numbers are from their average. Think of it like a group of friends guessing a target number. If everyone guesses the same number, the variance is zero because there is no difference. If some guess way too high and some way too low, the variance is high because the guesses are scattered far apart.
+
+The normal distribution is a bell-shaped pattern where most values cluster around the average number. Very few values occur far away from this average on either side. This shape helps us predict how common different results are in many natural situations.
+
+The normal distribution is a shape where most values cluster around an average, and fewer values appear as you move further away in either direction. A common example is the heights of adult men in a large population, where most are close to the average height, and very few are extremely tall or extremely short.
+
+Permutations are about arranging items in a specific order where the sequence matters. Swapping two items in a list creates a different permutation even if the items are the same. For example, the order ABC is a different permutation from the order BAC.
+
+Permutations are arrangements where the order of items matters. If you swap two items, it counts as a different arrangement. Think of arranging three books on a shelf. Putting Book A, then Book B, then Book C is different from putting Book B, then Book A, then Book C.

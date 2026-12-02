@@ -1,0 +1,13 @@
+Binary search is a method to find a number in a sorted list by repeatedly cutting the search area in half. You start by comparing your guess to the middle item and then discard either the top or bottom half depending on the result. This process continues until you find the item or determine it is not in the list.
+
+Merge sort splits a list into smaller parts until each part has only one item. It then combines these small parts back together in the correct order. This repeating split and join process finally creates a fully sorted list.
+
+Time complexity measures how long a computer program takes to run as the amount of data it handles gets bigger. We describe this speed using simple letters like O(n) to show if the time grows slowly or very fast. This helps us choose the best program when we have a lot of information to process.
+
+Time complexity measures how long a task takes as the amount of work grows. Imagine looking for a friend in a crowded room where everyone is standing in a straight line. If you must check each person one by one until you find them, the time needed increases exactly as the number of people grows. This is like searching for a key in a long hallway by opening every door until you find it.
+
+A memory address is a unique number that a computer uses to identify a specific spot in its storage. Think of it like a house number that tells a mail carrier exactly where to deliver a letter. These numbers allow the computer to read and write data in the correct order.
+
+Imagine a house with many rooms where each room has a unique number like 101 or 205. A memory address is just that unique number for a specific spot in the computer's storage. For example, if your computer wants to show a specific letter on the screen, it looks up a number like 5000 in its list of rooms to find exactly which letter you are trying to display.
+
+A pointer is like a name tag that tells you where a piece of data is stored in memory. Instead of holding the data itself, it holds the address of that data. You can use the pointer to find, read, or change the information at that specific location.

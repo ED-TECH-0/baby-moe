@@ -13,3 +13,7 @@ Multiplication means adding the same number over and over again. For example, bu
 Division is the opposite of multiplication. It means sharing a total amount into equal groups or finding how many times one number fits into another. You can think of it as splitting something evenly among people.
 
 Division is the process of splitting a total amount into an equal number of groups. For example, if you have 10 apples and want to share them equally among 2 friends, you divide the 10 by 2 to give each friend 5 apples.
+
+A fraction is a way to show a part of a whole thing. The top number tells you how many parts you have. The bottom number tells you how many equal parts make up the whole.
+
+A fraction represents a part of a whole that has been divided into equal pieces. For example, if you eat half of a pizza, you have eaten one part out of two equal parts, which is written as the fraction one-half.

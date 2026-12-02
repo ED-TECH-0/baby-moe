@@ -1,0 +1,13 @@
+A combination is a way of picking a group of items where the order does not matter. For example, choosing a set of three friends is the same as choosing them in a different sequence. The main rule is that you only care about which items are included, not how they are arranged.
+
+Combinations are ways of picking items where the order does not matter. For example, choosing two fruits from a bowl of apple, banana, and orange results in different pairs only by which fruits are selected, not by the sequence you pick them.
+
+A set is simply a collection of distinct items grouped together. A subset is a smaller set that contains only items from the original set. Every item in a subset must also be found in the original set.
+
+A set is simply a collection of distinct items grouped together. A subset is a smaller collection taken from that larger set where every item in the smaller group is also inside the larger one. For example, think of a set as a basket of fruits containing an apple, a banana, and a grape. A subset would be a smaller bowl holding only the apple and the banana, because both of those fruits are inside the original basket.
+
+Mathematical induction is a method to prove a statement is true for all natural numbers by checking a starting case and showing that if it works for one number, it must work for the next. You first verify the statement is true for the smallest possible number, like zero or one. Then you prove that if the statement is true for any arbitrary number n, it logically follows that it is also true for n plus one.
+
+Start by assuming the opposite of what you want to prove is true. Then show that this assumption leads to a situation that is impossible or clearly wrong. If the opposite assumption creates a contradiction, then the original statement must be correct.
+
+A prime number is a whole number greater than one that has exactly two different factors: one and itself. For example, the number seven is prime because it can only be divided evenly by one and seven. If a number has any other factors besides one and itself, it is not a prime number.

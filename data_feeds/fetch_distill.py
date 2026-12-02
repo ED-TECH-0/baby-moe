@@ -21,7 +21,7 @@ vLLM, Ollama). Example:
     python3 data_feeds/fetch_distill.py compile
 
 Outputs (consumed by the existing training pipeline):
-    data_feeds/pretrain/distill_prose_*.txt   -> pretrain documents
+    data_feeds/pretrain/distill_prose_*_train.txt -> pretrain documents
     data_feeds/stage2_distill.txt             -> SFT multi-turn/chat blocks
 
 Resumable: every finished sample is appended to data_feeds/distill/raw.jsonl
@@ -489,18 +489,18 @@ def compile_outputs() -> tuple[int, int]:
 
     # Prose -> many small documents so the pretrain mixer sees variety.
     PRETRAIN_DIR.mkdir(parents=True, exist_ok=True)
-    for old in PRETRAIN_DIR.glob("distill_prose_*.txt"):
+    for old in PRETRAIN_DIR.glob("distill_prose_*"):
         old.unlink()
     chunk, chunk_bytes, idx = [], 0, 0
     for text in prose:
         chunk.append(text)
         chunk_bytes += len(text) + 2
         if chunk_bytes >= 1900:
-            (PRETRAIN_DIR / f"distill_prose_{idx:04d}.txt").write_text("\n\n".join(chunk) + "\n")
+            (PRETRAIN_DIR / f"distill_prose_{idx:04d}_train.txt").write_text("\n\n".join(chunk) + "\n")
             idx += 1
             chunk, chunk_bytes = [], 0
     if chunk:
-        (PRETRAIN_DIR / f"distill_prose_{idx:04d}.txt").write_text("\n\n".join(chunk) + "\n")
+        (PRETRAIN_DIR / f"distill_prose_{idx:04d}_train.txt").write_text("\n\n".join(chunk) + "\n")
         idx += 1
 
     blocks = dialogues + chat
@@ -513,7 +513,7 @@ def compile_outputs() -> tuple[int, int]:
 
 def cmd_compile(_: argparse.Namespace) -> int:
     n_prose, n_blocks = compile_outputs()
-    docs = len(list(PRETRAIN_DIR.glob("distill_prose_*.txt")))
+    docs = len(list(PRETRAIN_DIR.glob("distill_prose_*")))
     print(f"pretrain: {n_prose} explanations in {docs} documents")
     print(f"sft:      {n_blocks} chat blocks -> {STAGE2}")
     return 0

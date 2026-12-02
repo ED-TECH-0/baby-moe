@@ -1,0 +1,13 @@
+A limit asks what value a function approaches as its input gets closer and closer to a specific number. Imagine walking toward a target; the limit is where you end up even if you never actually step on the target spot. This concept helps us understand behavior at points where a function might be undefined or jump suddenly.
+
+A limit describes what a value gets closer and closer to as another value approaches a specific point, without necessarily reaching that point. Think of filling a glass with water until it is one millimeter away from overflowing; the amount of water in the glass is the limit, even if you stop before the glass actually breaks.
+
+A derivative measures how quickly one quantity changes in relation to another changing quantity. Imagine a car moving along a straight road where the derivative tells you your exact speed at any moment. This concept helps us understand rates of change in many real-world situations like physics or economics.
+
+A derivative is simply the rate at which something is changing at a specific moment. Imagine a car traveling on a highway; its speedometer shows its instantaneous speed, which is the derivative of its distance traveled with respect to time.
+
+The chain rule says to take the derivative of the outside function first. Then multiply that by the derivative of the inside function. This process lets you find the rate of change for complex functions built from simpler ones.
+
+The product rule says you multiply two functions together. To find the rate of change, you multiply the first function by the derivative of the second. Then you multiply the second function by the derivative of the first. Finally, you add those two new results together.
+
+The product rule for derivatives says that if you multiply two changing functions together, you find the rate of change of the whole product by multiplying each function by the rate of change of the other. Imagine a car that is speeding up while its horn gets louder, where the total noise level depends on both the speed and the volume.
