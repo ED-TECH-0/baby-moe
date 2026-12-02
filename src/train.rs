@@ -145,6 +145,21 @@ pub fn estimate_memory(cfg: &Config, micro_batch: usize, seq_len: usize) -> Stri
     )
 }
 
+/// Honour an explicit `--ctx` when starting from an existing checkpoint.
+///
+/// Checkpoints store their training ctx, but the stored causal mask is square
+/// at that length and attention narrows it, so running with a smaller ctx is
+/// safe and does not require rebuilding the weights. Reducing ctx is the main
+/// lever for activation memory on an 8 GB card.
+fn apply_ctx_override(cfg: &mut Config, args: &TrainArgs) {
+    if let Some(ctx) = args.ctx {
+        if ctx != cfg.ctx {
+            tracing::warn!("overriding checkpoint ctx {} with --ctx {}", cfg.ctx, ctx);
+            cfg.ctx = ctx;
+        }
+    }
+}
+
 /// Sequence length for a training phase on an 8 GB card.
 ///
 /// The configured `ctx` (512) is kept for inference and small models, but the
@@ -339,6 +354,7 @@ pub fn run(args: TrainArgs) -> Result<()> {
         grad_accum = loaded.meta.grad_accum;
         rng.set_state(loaded.meta.rng_state);
         cfg = loaded.meta.config.clone();
+        apply_ctx_override(&mut cfg, &args);
         tracing::info!(
             "resumed {} at step {} epoch {}",
             path.display(),
@@ -1152,6 +1168,7 @@ pub fn run_sft(args: &TrainArgs, dev: &Device) -> Result<()> {
         .context("--init-from is required for --phase sft")?;
     let loaded = checkpoint::load(init_dir, dev)?;
     let mut cfg = loaded.meta.config.clone();
+    apply_ctx_override(&mut cfg, args);
     cfg.phase = "sft".to_string();
     cfg.frozen = false;
     cfg.validate().map_err(anyhow::Error::msg)?;
@@ -1566,6 +1583,7 @@ pub fn run_align(args: &TrainArgs, dev: &Device) -> Result<()> {
         .context("--init-from is required for --phase align")?;
     let loaded = checkpoint::load(init_dir, dev)?;
     let mut cfg = loaded.meta.config.clone();
+    apply_ctx_override(&mut cfg, args);
     cfg.phase = "align".to_string();
     cfg.validate().map_err(anyhow::Error::msg)?;
 
