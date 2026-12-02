@@ -292,13 +292,15 @@ mod tests {
     #[test]
     fn router_only_chooses_routed_experts() {
         let dev = Device::Cpu;
-        let mut cfg = Config::default();
-        cfg.d_model = 32;
-        cfg.n_heads = 2;
-        cfg.expert_hidden = 16;
-        cfg.n_experts = 4;
-        cfg.n_shared_experts = 1;
-        cfg.top_k = 2;
+        let cfg = Config {
+            d_model: 32,
+            n_heads: 2,
+            expert_hidden: 16,
+            n_experts: 4,
+            n_shared_experts: 1,
+            top_k: 2,
+            ..Config::default()
+        };
         let vb = VarBuilder::zeros(DType::F32, &dev);
         let layer = MoeLayer::new(vb, &cfg, 1.0).expect("layer");
         let x = Tensor::randn(0f32, 1.0, (2, 8, 32), &dev).expect("x");

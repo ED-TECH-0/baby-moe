@@ -1680,14 +1680,20 @@ pub fn run_align(args: &TrainArgs, dev: &Device) -> Result<()> {
             for _ in 0..n_prompts {
                 let prompt_idx = rng.gen_range(train_prompts.len());
                 let prompt = &train_prompts[prompt_idx];
-                let mut prompt_text = prompt.text.clone();
+                let question = crate::prompts::extract_question(&prompt.text)
+                    .unwrap_or(prompt.text.as_str())
+                    .to_string();
+                let mut prompt_text = format!("User: {question}\nAI:");
                 // Truncate prompt to leave room for generation (max_new_tokens + EOS)
                 if prompt_text.len() > cfg.ctx.saturating_sub(64) {
                     prompt_text.truncate(cfg.ctx.saturating_sub(64));
                 }
 
-                // Generate N candidates.
+                // Generate N candidates. The prompt stops at `AI:` so the model
+                // actually answers the question instead of continuing a stored
+                // reference answer.
                 let mut candidates: Vec<(String, f64, verify::Verdict)> = Vec::new();
+                let tok = crate::tokenizer::ByteTokenizer::new();
                 for _ in 0..n_candidates {
                     let opts = crate::infer::GenOpts {
                         max_new_tokens: 48,
@@ -1695,50 +1701,28 @@ pub fn run_align(args: &TrainArgs, dev: &Device) -> Result<()> {
                         top_p: 0.95,
                         top_k: 40,
                     };
-                    if let Ok(g) = crate::infer::generate_text(
+                    let Ok(g) = crate::infer::generate_text(
                         &model,
                         &prompt_text,
                         &opts,
                         dev,
                         &mut rng,
-                    ) {
-                        let reply = g.text.trim().to_string();
-                        let full_text = format!("{}\n{}", prompt_text, reply);
-                        let verdict = verify::verify(&prompt_text, &reply);
-                        let tok = crate::tokenizer::ByteTokenizer::new();
-                        let s = Sample::encode(&full_text, &tok, true);
-                        let toks = s.tokens;
-                        let input = Tensor::from_vec(
-                            toks[..toks.len().saturating_sub(1)].to_vec(),
-                            (1, toks.len().saturating_sub(1)),
-                            dev,
-                        )?;
-                        let target = Tensor::from_vec(
-                            toks[1..].to_vec(),
-                            (1, toks.len().saturating_sub(1)),
-                            dev,
-                        )?;
-                        let batch = crate::data::Batch {
-                            input,
-                            target,
-                            loss_mask: Tensor::ones(
-                                (1, toks.len().saturating_sub(1)),
-                                DType::F32,
-                                dev,
-                            )?,
-                            valid_mask: Tensor::ones(
-                                (1, toks.len().saturating_sub(1)),
-                                DType::F32,
-                                dev,
-                            )?,
-                            supervised: toks.len().saturating_sub(1),
-                            seq_len: toks.len().saturating_sub(1),
-                        };
-                        let terms = forward_loss(&model, &batch, &cfg, false, 1.0, &mut rng)?;
-                        let ce = terms.ce;
-                        drop(terms);
-                        candidates.push((reply, ce as f64, verdict.verdict));
+                    ) else {
+                        continue;
+                    };
+                    let reply = g.text.trim().to_string();
+                    if reply.is_empty() {
+                        continue;
                     }
+                    let full_text = format!("{prompt_text} {reply}");
+                    let verdict = verify::verify(&question, &reply);
+                    let sample = Sample::encode(&full_text, &tok, true);
+                    let refs = [&sample];
+                    let batch = crate::data::build_batch(&refs, cfg.ctx, dev)?;
+                    let terms = forward_loss(&model, &batch, &cfg, false, 1.0, &mut rng)?;
+                    let ce = terms.ce;
+                    drop(terms);
+                    candidates.push((full_text, ce as f64, verdict.verdict));
                 }
 
                 // Sort by CE (lower = better).
@@ -1755,14 +1739,12 @@ pub fn run_align(args: &TrainArgs, dev: &Device) -> Result<()> {
 
                 match (chosen_idx, rejected_idx) {
                     (Some(ci), Some(ri)) if ci != ri => {
-                        let chosen_reply = &candidates[ci].0;
-                        let rejected_reply = &candidates[ri].0;
+                        let chosen_text = candidates[ci].0.clone();
+                        let rejected_text = candidates[ri].0.clone();
                         let chosen_ce = candidates[ci].1;
                         let rejected_ce = candidates[ri].1;
 
                         // Full samples for DPO.
-                        let chosen_text = format!("{}\n{}", prompt_text, chosen_reply);
-                        let rejected_text = format!("{}\n{}", prompt_text, rejected_reply);
                         chosen_samples.push(Sample::encode(
                             &chosen_text,
                             &crate::tokenizer::ByteTokenizer::new(),
@@ -1780,8 +1762,8 @@ pub fn run_align(args: &TrainArgs, dev: &Device) -> Result<()> {
                     }
                     _ => {
                         // No usable preference pair this prompt; use best as SFT.
-                        if let Some((best_reply, _, _)) = candidates.first() {
-                            let best_text = format!("{}\n{}", prompt_text, best_reply);
+                        if let Some((best_text, _, _)) = candidates.first() {
+                            let best_text = best_text.clone();
                             chosen_samples.push(Sample::encode(
                                 &best_text,
                                 &crate::tokenizer::ByteTokenizer::new(),
