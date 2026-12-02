@@ -96,6 +96,11 @@ struct TrainCli {
     /// Sampled generations printed per epoch (max 5).
     #[arg(long, default_value_t = 5)]
     samples: usize,
+    /// Max problems per exact-match evaluation (0 = no limit). Generating a
+    /// reply costs a full forward per byte on this model, so align uses a
+    /// smaller dev slice for its rollback gate than SFT's 200-problem test.
+    #[arg(long, default_value_t = 200)]
+    eval_limit: usize,
 }
 
 #[derive(Args, Debug)]
@@ -375,6 +380,7 @@ fn main() -> Result<()> {
                             ctx: a.ctx,
                             aux_coef: a.aux_coef,
                             samples_per_epoch: a.samples,
+                            eval_limit: a.eval_limit,
                         },
                         &dev,
                     );
@@ -405,6 +411,7 @@ fn main() -> Result<()> {
                             ctx: a.ctx,
                             aux_coef: a.aux_coef,
                             samples_per_epoch: a.samples,
+                            eval_limit: a.eval_limit,
                         },
                         &dev,
                     );
@@ -435,6 +442,7 @@ fn main() -> Result<()> {
                             ctx: a.ctx,
                             aux_coef: a.aux_coef,
                             samples_per_epoch: a.samples,
+                            eval_limit: a.eval_limit,
                         },
                         &dev,
                     );
@@ -464,6 +472,7 @@ fn main() -> Result<()> {
                 ctx: a.ctx,
                 aux_coef: a.aux_coef,
                 samples_per_epoch: a.samples,
+                eval_limit: a.eval_limit,
             };
             train::run(args)
         }

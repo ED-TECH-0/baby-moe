@@ -64,6 +64,8 @@ pub struct TrainArgs {
     pub aux_coef: Option<f32>,
     /// Print this many sampled generations each epoch.
     pub samples_per_epoch: usize,
+    /// Cap on problems per exact-match evaluation (0 = no cap).
+    pub eval_limit: usize,
 }
 
 #[derive(Clone)]
@@ -157,6 +159,15 @@ fn apply_ctx_override(cfg: &mut Config, args: &TrainArgs) {
             tracing::warn!("overriding checkpoint ctx {} with --ctx {}", cfg.ctx, ctx);
             cfg.ctx = ctx;
         }
+    }
+}
+
+/// Cap for exact-match evaluations; 0 means "no cap".
+fn eval_cap(limit: usize) -> usize {
+    if limit == 0 {
+        usize::MAX
+    } else {
+        limit
     }
 }
 
@@ -1427,7 +1438,9 @@ pub fn run_sft(args: &TrainArgs, dev: &Device) -> Result<()> {
         // Exact-match on locked test set (stage 3 only)
         let test_em = match load_stage(&args.data_dir, 3, &cfg) {
             Ok(d) => {
-                let n_test = (args.steps_per_epoch * 4).min(d.test.len());
+                let n_test = (args.steps_per_epoch * 4)
+                    .min(d.test.len())
+                    .min(eval_cap(args.eval_limit));
                 let (correct, total) = evaluate::exact_match(
                     &model,
                     &d.test,
@@ -1627,7 +1640,7 @@ pub fn run_align(args: &TrainArgs, dev: &Device) -> Result<()> {
     let (dev_em_before, dev_total_before) = evaluate::exact_match(
         &model,
         &dev_samples,
-        dev_samples.len(),
+        dev_samples.len().min(eval_cap(args.eval_limit)),
         dev,
         &mut rng,
     )?;
@@ -1953,7 +1966,7 @@ pub fn run_align(args: &TrainArgs, dev: &Device) -> Result<()> {
         let (dev_em_after, dev_total_after) = evaluate::exact_match(
             &model,
             &dev_samples,
-            dev_samples.len(),
+            dev_samples.len().min(eval_cap(args.eval_limit)),
             dev,
             &mut rng,
         )?;
