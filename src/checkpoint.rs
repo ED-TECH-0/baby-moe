@@ -124,6 +124,11 @@ pub fn latest(dir: &Path) -> Option<PathBuf> {
     list(dir).pop()
 }
 
+/// Number of numbered checkpoints kept per phase. Each is ~1.4 GB for the
+/// 24-layer model, so keeping three plus `best` can exhaust a small disk and
+/// make the next optimizer save fail mid-write.
+pub const KEEP_CHECKPOINTS: usize = 2;
+
 /// Remove all but the newest `keep` checkpoints, never removing `protected`.
 pub fn prune(dir: &Path, keep: usize, protected: Option<&Path>) -> Result<()> {
     let all = list(dir);

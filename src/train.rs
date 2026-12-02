@@ -145,6 +145,25 @@ pub fn estimate_memory(cfg: &Config, micro_batch: usize, seq_len: usize) -> Stri
     )
 }
 
+/// Sequence length for a training phase on an 8 GB card.
+///
+/// The configured `ctx` (512) is kept for inference and small models, but the
+/// 24-layer / 118M-parameter model with full activations does not fit 512 at
+/// batch >= 2, so training phases clamp to 256.
+fn phase_seq_len(cfg: &Config) -> usize {
+    const MAX_TRAIN_CTX: usize = 256;
+    if cfg.ctx > MAX_TRAIN_CTX {
+        tracing::warn!(
+            "reducing phase ctx from {} to {} for 8 GB compatibility",
+            cfg.ctx,
+            MAX_TRAIN_CTX
+        );
+        MAX_TRAIN_CTX
+    } else {
+        cfg.ctx
+    }
+}
+
 fn gpu_mem_used_mib() -> Option<u64> {
     let out = Command::new("nvidia-smi")
         .args(["--query-gpu=memory.used", "--format=csv,noheader,nounits"])
@@ -648,7 +667,7 @@ pub fn run(args: TrainArgs) -> Result<()> {
                 tracing::info!("new best val {:.4} -> {}", best_val, best_dir.display());
                 protected = Some(best_dir);
             }
-            checkpoint::prune(&ckpt_dir, 3, protected.as_deref())?;
+            checkpoint::prune(&ckpt_dir, checkpoint::KEEP_CHECKPOINTS, protected.as_deref())?;
 
             if INTERRUPTED.load(Ordering::SeqCst) {
                 tracing::warn!("stopping after Ctrl-C; checkpoint is saved");
@@ -843,12 +862,7 @@ pub fn run_pretrain(
     let mut peak_vram = gpu_mem_used_mib().unwrap_or(0);
     // Pretrain uses a smaller ctx by default to fit on 8 GB cards.
     // Use --ctx to override (e.g. --ctx 256).
-    let phase_t = if cfg.ctx > 256 {
-        tracing::warn!("pretrain: reducing ctx from {} to 256 for 8 GB GPU compatibility", cfg.ctx);
-        256
-    } else {
-        cfg.ctx
-    };
+    let phase_t = phase_seq_len(&cfg);
     let mut nan_detected = false;
 
     // Auto micro-batch for pretrain: start conservative since we don't know
@@ -1102,7 +1116,7 @@ pub fn run_pretrain(
             tracing::info!("new best val {:.4} -> {}", best_val, best_dir.display());
             protected = Some(best_dir);
         }
-        checkpoint::prune(&ckpt_dir, 3, protected.as_deref())?;
+        checkpoint::prune(&ckpt_dir, checkpoint::KEEP_CHECKPOINTS, protected.as_deref())?;
 
         if INTERRUPTED.load(Ordering::SeqCst) {
             tracing::warn!("stopping after Ctrl-C; checkpoint is saved");
@@ -1211,7 +1225,7 @@ pub fn run_sft(args: &TrainArgs, dev: &Device) -> Result<()> {
     );
 
     let mut peak_vram = gpu_mem_used_mib().unwrap_or(0);
-    let phase_t = cfg.ctx;
+    let phase_t = phase_seq_len(&cfg);
     let mut nan_detected = false;
 
     // Pretrain val perplexity baseline (measured once, before SFT)
@@ -1502,7 +1516,7 @@ pub fn run_sft(args: &TrainArgs, dev: &Device) -> Result<()> {
             tracing::info!("new best val {:.4} -> {}", best_val, best_dir.display());
             protected = Some(best_dir);
         }
-        checkpoint::prune(&ckpt_dir, 3, protected.as_deref())?;
+        checkpoint::prune(&ckpt_dir, checkpoint::KEEP_CHECKPOINTS, protected.as_deref())?;
 
         if INTERRUPTED.load(Ordering::SeqCst) {
             tracing::warn!("stopping after Ctrl-C; checkpoint is saved");
@@ -1633,7 +1647,7 @@ pub fn run_align(args: &TrainArgs, dev: &Device) -> Result<()> {
     );
 
     let mut peak_vram = gpu_mem_used_mib().unwrap_or(0);
-    let phase_t = cfg.ctx;
+    let phase_t = phase_seq_len(&cfg);
     let mut nan_detected = false;
 
     for epoch in 0..epochs {
@@ -1685,8 +1699,8 @@ pub fn run_align(args: &TrainArgs, dev: &Device) -> Result<()> {
                     .to_string();
                 let mut prompt_text = format!("User: {question}\nAI:");
                 // Truncate prompt to leave room for generation (max_new_tokens + EOS)
-                if prompt_text.len() > cfg.ctx.saturating_sub(64) {
-                    prompt_text.truncate(cfg.ctx.saturating_sub(64));
+                if prompt_text.len() > phase_t.saturating_sub(64) {
+                    prompt_text.truncate(phase_t.saturating_sub(64));
                 }
 
                 // Generate N candidates. The prompt stops at `AI:` so the model
@@ -2027,7 +2041,7 @@ pub fn run_align(args: &TrainArgs, dev: &Device) -> Result<()> {
         let final_dir = checkpoint::save(&ckpt_dir, "final", &model, &optim, &meta)?;
         tracing::info!("saved frozen final checkpoint -> {}", final_dir.display());
 
-        checkpoint::prune(&ckpt_dir, 3, None)?;
+        checkpoint::prune(&ckpt_dir, checkpoint::KEEP_CHECKPOINTS, None)?;
 
         if INTERRUPTED.load(Ordering::SeqCst) {
             tracing::warn!("stopping after Ctrl-C; checkpoint is saved");
